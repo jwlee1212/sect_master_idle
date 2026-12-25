@@ -25,7 +25,7 @@ html, body, #root {
 .ui img, .ui .btn, .ui .panel, .ui .frame, .ui .meter, .ui .meter > span {
   image-rendering: pixelated;
 }
-.ui button { font-family: inherit; cursor: pointer; appearance: none; background: transparent; border: 0; }
+:where(.ui) button { font-family: inherit; cursor: pointer; appearance: none; background: transparent; border: 0; }
 .ico { object-fit: contain; width: var(--size, 20px); height: var(--size, 20px); flex: none; display: block; }
 
 .ui .panel {
@@ -130,7 +130,7 @@ html, body, #root {
   font-size: 12px; font-weight: 800; color: #fff; --size: 17px;
 }
 .mute-btn {
-  width: 28px; height: 28px; border-radius: 4px; border: 1.5px solid var(--ink);
+  min-width: 42px; height: 30px; padding: 0 4px; white-space: nowrap; border-radius: 4px; border: 1.5px solid var(--ink);
   background: var(--pine-deep); color: var(--rice); font-size: 10px; font-weight: 900;
   display: grid; place-items: center;
 }
@@ -306,7 +306,7 @@ html, body, #root {
 .stage-card small { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; }
 
 .toast {
-  position: absolute; bottom: 152px; left: 50%; transform: translateX(-50%);
+  position: absolute; top: calc(184px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
   background: #162E30F4; border: 1.5px solid var(--gold);
   padding: 5px 12px; font-size: 11.5px; font-weight: 800; color: #fff;
   white-space: nowrap; z-index: 40; pointer-events: none;
@@ -389,3 +389,30 @@ html, body, #root {
 .transfer-actions { display: flex; gap: 6px; }
 .gacha-footer { --edge: 8px; padding: 4px 4px calc(6px + env(safe-area-inset-bottom)); }
 .gacha-footer-row { display: flex; gap: 8px; }
+
+/* Core v0.2 */
+.stage-card:disabled { opacity: .54; filter: grayscale(.65); }
+.drawer-body > * { flex-shrink: 0; }
+.drawer-body .row-item > .btn, .defeat-bar .btn { flex-shrink: 0; --edge: 6px; min-height: 36px; padding: 2px 7px; font-size: 12px; }
+.drawer-body b.num { font-size: 12px; }
+.drawer-body .row-sub { word-break: keep-all; }
+.save-warning { z-index: 50; background: #8B301F; color: white; text-align:center; padding: 5px; font-size:12px; }
+.save-warning button { padding:4px 8px; text-decoration:underline; }
+.recovery { justify-content: center; padding: 16px; }
+.recovery section { padding: 14px; color:var(--ink); }
+.toast,.banner { width:max-content; max-width:94%; text-align:center; white-space:normal; word-break:keep-all; }
+.ui .btn[aria-pressed="true"] { color: var(--gold); }
+
+.drawer-panel ~ .toast { top: calc(158px + env(safe-area-inset-top)); bottom: auto; }
+.gacha-screen ~ .toast { top: auto; bottom: calc(80px + env(safe-area-inset-bottom)); }
+.formation-tag { white-space: nowrap; }
+.ui .btn:disabled,.stage-card:disabled { cursor: default; }
+.plaque-top { word-break: keep-all; }
+@media (max-width:360px) {
+  .drawer-head { font-size:12px; }
+  .top-hud,.res-strip,.sect-trigger { gap:3px; }
+  .sect-trigger small { display:none; }
+  .wuxia-plaque { min-width: 136px; padding-inline:6px; }
+  .plaque-top { font-size:11px; }
+  .ctrl-right .btn { min-width: 52px; padding-inline:3px; }
+}

@@ -23,6 +23,8 @@ export function BattleStage({ engine, onRally, onHudTick }: BattleStageProps) {
     if (!host) return;
     let destroyed = false;
     const app = new Application();
+    let unsubscribe: (() => void) | undefined;
+    let initialized = false;
 
     app
       .init({
@@ -37,22 +39,29 @@ export function BattleStage({ engine, onRally, onHudTick }: BattleStageProps) {
           app.destroy(true);
           return;
         }
+        initialized = true;
         host.appendChild(app.canvas);
+        const syncTicker = () => {
+          if (useGameStore.getState().paused) app.stop();
+          else app.start();
+        };
+        syncTicker();
+        unsubscribe = useGameStore.subscribe((s, prev) => {
+          if (s.paused !== prev.paused) syncTicker();
+        });
         const syncWorldBounds = () => {
           engine.setBounds(app.screen.width / WORLD_ZOOM, app.screen.height / WORLD_ZOOM);
         };
         syncWorldBounds();
-        engine.startStage(useGameStore.getState().stage.current, false);
+        const { current, patrolMode } = useGameStore.getState().stage;
+        engine.startStage(current, patrolMode);
 
         const [bgTex, heroSheet, enemySheet] = await Promise.all([
           Assets.load<Texture>('./assets/sprites/bamboo.png'),
           Assets.load<Texture>('./assets/sprites/heroes.png'),
           Assets.load<Texture>('./assets/sprites/enemies.png')
         ]);
-        if (destroyed) {
-          app.destroy(true);
-          return;
-        }
+        if (destroyed) return;
 
         heroSheet.source.scaleMode = 'nearest';
         enemySheet.source.scaleMode = 'nearest';
@@ -176,7 +185,10 @@ export function BattleStage({ engine, onRally, onHudTick }: BattleStageProps) {
             const { x, y } = engine.rallyTarget;
             telegraphGfx.circle(x, y, 28).stroke({ color: 0xffcb66, width: 2.5 });
             telegraphGfx.rect(x - 1, y - 30, 3, 30).fill(0x262633);
-            telegraphGfx.rect(x + 2, y - 30, 18, 12).fill(0x31857b).stroke({ color: 0x262633, width: 1.5 });
+            telegraphGfx
+              .rect(x + 2, y - 30, 18, 12)
+              .fill(0x31857b)
+              .stroke({ color: 0x262633, width: 1.5 });
           }
 
           // 2. Sync heroes
@@ -184,7 +196,8 @@ export function BattleStage({ engine, onRally, onHudTick }: BattleStageProps) {
             const node = heroNodes[i];
             node.c.visible = !h.dead;
             if (h.dead) return;
-            const frame = h.hitFlash > 0 ? 4 : h.atkAnim > 0 ? 3 : h.walkPhase > 0 ? (Math.floor(h.walkPhase) % 2 ? 1 : 2) : 0;
+            const frame =
+              h.hitFlash > 0 ? 4 : h.atkAnim > 0 ? 3 : h.walkPhase > 0 ? (Math.floor(h.walkPhase) % 2 ? 1 : 2) : 0;
             node.spr.texture = heroFrames[i][frame];
             node.spr.tint = h.hitFlash > 0 ? 0xffcccc : 0xffffff;
             const bounce = h.walkPhase > 0 ? Math.abs(Math.sin(h.walkPhase)) * 3.5 : 0;
@@ -244,7 +257,11 @@ export function BattleStage({ engine, onRally, onHudTick }: BattleStageProps) {
                 .poly([0, sy - 7, 7, sy - 4, 5, sy + 4, 0, sy + 7, -5, sy + 4, -7, sy - 4])
                 .fill(0xe85648)
                 .stroke({ color: 0x262633, width: 1.5 });
-              node.bar.moveTo(0, sy - 5).lineTo(-2, sy).lineTo(2, sy + 4).stroke({ color: 0xfff2ce, width: 1.5 });
+              node.bar
+                .moveTo(0, sy - 5)
+                .lineTo(-2, sy)
+                .lineTo(2, sy + 4)
+                .stroke({ color: 0xfff2ce, width: 1.5 });
             }
           }
           for (const [uid, node] of enemyNodes) {
@@ -322,7 +339,8 @@ export function BattleStage({ engine, onRally, onHudTick }: BattleStageProps) {
 
     return () => {
       destroyed = true;
-      if (app.renderer) app.destroy(true);
+      unsubscribe?.();
+      if (initialized) app.destroy(true, { children: true });
     };
   }, [engine, onHudTick]);
 

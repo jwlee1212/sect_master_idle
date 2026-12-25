@@ -7,6 +7,9 @@ export default defineConfig({
   build: {
     target: 'es2020',
     outDir: 'dist',
-    sourcemap: false
+    sourcemap: false,
+    rollupOptions: {
+      output: { manualChunks: { react: ['react', 'react-dom', 'zustand'] } }
+    }
   }
 });

@@ -2,10 +2,18 @@ class SoundManager {
   private ctx: AudioContext | null = null;
   private muted = false;
 
+  suspend() {
+    void this.ctx?.suspend().catch(() => {});
+  }
+  resume() {
+    if (!this.muted) void this.ctx?.resume().catch(() => {});
+  }
+
   unlock() {
     if (this.muted) return;
     if (!this.ctx) {
-      const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AC =
+        window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (AC) this.ctx = new AC();
     }
     if (this.ctx?.state === 'suspended') {

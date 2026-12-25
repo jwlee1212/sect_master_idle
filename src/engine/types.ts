@@ -35,3 +35,17 @@ export interface SaveDataV1 {
   codex: { needle: number; pierce: number };
   patrol: { lastSettledAt: number; silverFrac: number; xpFrac: number };
 }
+
+export interface Loadout {
+  holders: Record<string, number>;
+  formation: FormationType;
+  queue: number[];
+  repeat: boolean;
+  autoUlt: boolean;
+}
+export interface GameSave extends SaveDataV1 {
+  stage: SaveDataV1['stage'] & { cleared: number[]; patrolMode: boolean };
+  repeat: boolean;
+  autoUlt: boolean;
+  presets: (Loadout | null)[];
+}

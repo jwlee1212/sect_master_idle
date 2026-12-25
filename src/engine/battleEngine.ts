@@ -1,6 +1,11 @@
 import heroesData from '../data/heroes.json';
 import booksData from '../data/books.json';
 import stagesData from '../data/stages.json';
+import balance from '../data/balance.json';
+import { ENEMY_DEFS, spawnEnemies, type EnemyKey } from './waves';
+import { castExternal, castUltimate, type SkillContext } from './skills';
+import { nearest as closest } from './targeting';
+import { SkillOrder } from './skillOrder';
 import { calcDamage, isArmorBreakActive } from './formulas';
 import type { BookState, FormationType } from './types';
 
@@ -81,57 +86,15 @@ export interface FloatItem {
   maxLife: number;
 }
 
-type EnemyKey = 'bandit' | 'shield' | 'archer' | 'boss15' | 'boss110';
-
-const ENEMY_DEFS: Record<
-  EnemyKey,
-  {
-    name: string;
-    rowIdx: number;
-    hp: number;
-    atk: number;
-    def: number;
-    aspd: number;
-    range: number;
-    size: number;
-    ranged: boolean;
-    shield: boolean;
-    boss: boolean;
-    slamFirst?: number;
-    slamInterval?: number;
-    slamTelegraph?: number;
-    slamMult?: number;
-    slamRadius?: number;
-  }
-> = {
-  bandit: { name: '산적 졸개', rowIdx: 0, hp: 260, atk: 22, def: 15, aspd: 0.8, range: 58, size: 1.0, ranged: false, shield: false, boss: false },
-  shield: { name: '방패병', rowIdx: 3, hp: 520, atk: 20, def: 150, aspd: 0.7, range: 56, size: 1.08, ranged: false, shield: true, boss: false },
-  archer: { name: '산적 궁수', rowIdx: 1, hp: 220, atk: 34, def: 10, aspd: 0.9, range: 190, size: 0.96, ranged: true, shield: false, boss: false },
-  boss15: { name: '산적 두목', rowIdx: 2, hp: 2200, atk: 48, def: 45, aspd: 0.8, range: 74, size: 1.38, ranged: false, shield: false, boss: true, slamFirst: 8, slamInterval: 8, slamTelegraph: 1.5, slamMult: 1.8, slamRadius: 84 },
-  boss110: { name: '산채주', rowIdx: 2, hp: 4800, atk: 65, def: 140, aspd: 0.75, range: 80, size: 1.48, ranged: false, shield: true, boss: true, slamFirst: 8, slamInterval: 10, slamTelegraph: 2.0, slamMult: 2.2, slamRadius: 102 }
-};
-
-const STAGE_WAVES: Record<number, EnemyKey[][]> = {
-  1: [['bandit', 'bandit', 'bandit'], ['bandit', 'bandit', 'bandit', 'bandit'], ['bandit', 'bandit', 'bandit', 'bandit']],
-  2: [['bandit', 'bandit', 'bandit'], ['bandit', 'bandit', 'bandit', 'bandit'], ['bandit', 'bandit', 'bandit', 'bandit']],
-  3: [['bandit', 'bandit', 'bandit'], ['shield', 'bandit', 'bandit'], ['shield', 'shield', 'bandit', 'bandit']],
-  4: [['bandit', 'bandit', 'bandit', 'bandit'], ['archer', 'archer', 'bandit', 'bandit'], ['shield', 'archer', 'archer', 'bandit']],
-  5: [['bandit', 'bandit', 'bandit', 'bandit'], ['shield', 'archer', 'bandit', 'bandit'], ['boss15', 'bandit', 'bandit']],
-  6: [['shield', 'bandit', 'bandit', 'bandit'], ['shield', 'archer', 'archer', 'bandit'], ['shield', 'shield', 'archer', 'bandit']],
-  7: [['shield', 'bandit', 'bandit', 'bandit'], ['shield', 'shield', 'bandit', 'bandit'], ['shield', 'shield', 'archer', 'bandit', 'bandit']],
-  8: [['archer', 'archer', 'bandit', 'bandit'], ['shield', 'archer', 'archer', 'archer'], ['shield', 'archer', 'archer', 'archer', 'archer']],
-  9: [['shield', 'shield', 'archer', 'archer'], ['shield', 'shield', 'archer', 'archer', 'bandit'], ['shield', 'shield', 'shield', 'archer', 'archer', 'archer']],
-  10: [['shield', 'shield', 'archer', 'archer'], ['shield', 'shield', 'archer', 'archer', 'bandit'], ['boss110', 'archer', 'archer']]
-};
-
 export interface BattleHooks {
   getTrain: () => { sword: number; hp: number; qi: number };
   getBooks: () => Record<string, BookState>;
   getFormation: () => FormationType;
   getQueue: () => number[];
-  shiftQueue: () => void;
+  shiftQueue: (index: number) => void;
+  getRepeat?: () => boolean;
   getAutoUlt: () => boolean;
-  getAutoStage: () => boolean;
+
   onKillSilver: (amount: number) => void;
   onCombo: (kind: 'needle' | 'pierce', label: string) => void;
   onStageClear: (stageId: number, patrol: boolean) => void;
@@ -143,7 +106,22 @@ export interface BattleHooks {
 export class BattleEngine {
   public width = 540;
   public height = 640;
-  public stageId = 3;
+  public stageId = 1;
+  public combos = { needle: 0, pierce: 0 };
+  public firstHit: number | null = null;
+  public rearDamage = 0;
+  public finished = false;
+  private order = new SkillOrder();
+  private remainder = 0;
+  private tankId = heroesData.findIndex((h) => h.trait === 'iron_body');
+  get waveCount() {
+    return stagesData[this.stageId - 1].waves.length;
+  }
+  private combo(kind: 'needle' | 'pierce', label: string) {
+    this.combos[kind]++;
+    this.hooks.onCombo(kind, label);
+  }
+
   public waveIdx = 0;
   public patrolMode = false;
   public battleTime = 0;
@@ -157,6 +135,27 @@ export class BattleEngine {
   public floats: FloatItem[] = [];
   public stageDmg: number[] = [0, 0, 0, 0, 0];
   private missedCombo = false;
+  private firstCasualty = '';
+  private slamHits = 0;
+  private defeatTip(timeout: boolean) {
+    const holder = (id: string) => heroesData[this.hooks.getBooks()[id]?.holder]?.name;
+    const opener = holder('pagap'),
+      needle = holder('chuhon'),
+      heal = holder('hoechun');
+    if (timeout && this.missedCombo && opener && needle)
+      return opener + '의 파갑권 다음에 ' + needle + '의 추혼침을 예약하세요.';
+    if (this.firstDeadBeforeHeal && heal)
+      return '회복 전 전투 불능 · ' + this.firstCasualty + ' / ' + heal + '의 회춘결을 먼저 예약하세요.';
+    if (this.slamHits) return '강타에 ' + this.slamHits + '회 피격됐습니다. 예고 범위 밖을 눌러 집결하세요.';
+    if (timeout)
+      return (
+        '남은 적 체력 ' +
+        this.enemies.reduce((n, e) => n + e.hp, 0).toLocaleString() +
+        ' · 검술과 비급 숙련을 높여 보세요.'
+      );
+    return '첫 전투 불능 · ' + this.firstCasualty + ' / 체력을 수련하거나 진법을 전환하세요.';
+  }
+
   private healedOnce = false;
   private firstDeadBeforeHeal = false;
   private uidSeq = 1;
@@ -189,19 +188,19 @@ export class BattleEngine {
     const base = heroesData[heroId];
     const train = this.hooks.getTrain();
     const eq = this.getHeroBooks(heroId);
-    const maxHp = Math.round(base.hp * (1 + 0.05 * train.hp));
-    let atk = base.atk * (1 + 0.05 * train.sword);
-    if (heroId === 2) atk += maxHp * 0.03; // 백호 강골
+    const maxHp = Math.round(base.hp * (1 + balance.training.hp * train.hp));
+    let atk = base.atk * (1 + balance.training.sword * train.sword);
+    if (base.trait === 'iron_body') atk += maxHp * balance.combat.ironBody; // 백호 강골
     let def = base.def;
     let dmgReduce = 0;
     if (eq.internal === 'geumgang') {
-      def = Math.round(def * 1.4);
+      def = Math.round(def * balance.combat.geumgangDef);
       dmgReduce = this.getBookMult('geumgang');
     }
-    const mpRate = base.mpRate * (1 + 0.03 * train.qi);
-    let moveSpd = 104;
+    const mpRate = base.mpRate * (1 + balance.training.qi * train.qi);
+    let moveSpd = balance.combat.moveSpeed;
     if (eq.footwork === 'yuun') moveSpd *= 1 + this.getBookMult('yuun');
-    const rangePx = base.range * 44;
+    const rangePx = base.range * balance.combat.rangeScale;
     return { maxHp, atk: Math.round(atk), def, dmgReduce, mpRate, aspd: base.aspd, range: rangePx, moveSpd, eq };
   }
 
@@ -227,7 +226,17 @@ export class BattleEngine {
   }
 
   public startStage(stageId: number, patrol = false) {
-    this.stageId = Math.max(1, Math.min(10, stageId));
+    if (!Number.isInteger(stageId) || !stagesData[stageId - 1]) throw new RangeError('관문 번호 오류');
+    this.stageId = stageId;
+    this.finished = false;
+    this.rallyCd = 0;
+    this.remainder = 0;
+    this.combos = { needle: 0, pierce: 0 };
+    this.firstHit = null;
+    this.rearDamage = 0;
+    this.order = new SkillOrder();
+    this.vfx = [];
+    this.floats = [];
     this.waveIdx = 0;
     this.patrolMode = patrol;
     this.battleTime = 0;
@@ -238,11 +247,14 @@ export class BattleEngine {
     this.missedCombo = false;
     this.healedOnce = false;
     this.firstDeadBeforeHeal = false;
+    this.firstCasualty = '';
+    this.slamHits = 0;
 
     this.heroes = heroesData.map((def) => {
       const st = this.computeHeroStats(def.id);
       const pos = this.getFormationPos(def.id);
-      const startMp = this.stageId === 3 && (def.id === 2 || def.id === 3) ? 65 : 25;
+      const opening: Record<string, number> | undefined = stagesData[stageId - 1].openingMp;
+      const startMp = opening?.[st.eq.ultimate ?? ''] ?? balance.combat.startingMp;
       return {
         id: def.id,
         name: def.name,
@@ -254,7 +266,7 @@ export class BattleEngine {
         atkCd: 0.3 + def.id * 0.1,
         skillCd: 1.5,
         yujinStacks: 0,
-        yuunBuff: st.eq.footwork === 'yuun' ? 3.0 : 0,
+        yuunBuff: st.eq.footwork === 'yuun' ? balance.combat.yuunTime : 0,
         shieldUsed: false,
         shieldHp: 0,
         hitFlash: 0,
@@ -278,99 +290,17 @@ export class BattleEngine {
   public triggerRally(x: number, y: number): boolean {
     if (this.rallyCd > 0) return false;
     this.rallyTarget = { x, y };
-    this.rallyTimer = 1.6;
-    this.rallyCd = 3.0;
+    this.rallyTimer = balance.combat.rallyDuration;
+    this.rallyCd = balance.combat.rallyCooldown;
     return true;
   }
 
   private spawnWave() {
-    const stg = stagesData.find((s) => s.id === this.stageId) ?? stagesData[0];
-    const waveDef = STAGE_WAVES[this.stageId][this.waveIdx];
-    const padX = 52;
-    const padY = 44;
-
-    this.enemies = waveDef.map((typeKey, idx) => {
-      const def = ENEMY_DEFS[typeKey];
-      const sc = def.boss ? 1.0 : stg.scale;
-      const frac = waveDef.length <= 1 ? 0.5 : idx / (waveDef.length - 1);
-
-      let ex = this.width + padX + idx * 36;
-      let ey = this.height * (0.28 + frac * 0.44);
-
-      if (def.boss) {
-        // 보스는 우측 외곽 중앙에서 묵직하게 진입
-        ex = this.width + padX + 34;
-        ey = this.height * 0.52;
-      } else if (this.waveIdx === 1) {
-        // 2웨이브: 우측 + 상단/하단 외곽에서 사방 진입
-        const lane = idx % 3;
-        if (lane === 0) {
-          ex = this.width + padX + Math.floor(idx / 3) * 44;
-          ey = this.height * (0.36 + (idx % 2) * 0.28);
-        } else if (lane === 1) {
-          ex = this.width * (0.58 + (idx % 3) * 0.12);
-          ey = -padY - Math.floor(idx / 3) * 32;
-        } else {
-          ex = this.width * (0.56 + (idx % 3) * 0.12);
-          ey = this.height + padY + Math.floor(idx / 3) * 32;
-        }
-      } else if (this.waveIdx === 2) {
-        // 3웨이브: 방패병 선두 진입, 궁수는 우측 상/하 외곽에서 후속 진입
-        if (def.shield) {
-          ex = this.width + padX + idx * 24;
-          ey = this.height * (0.34 + frac * 0.34);
-        } else if (def.ranged) {
-          ex = this.width + padX + 76 + idx * 28;
-          ey = idx % 2 === 0 ? this.height * 0.24 : this.height * 0.78;
-        } else {
-          ex = this.width + padX + 42 + idx * 30;
-          ey = this.height * (0.26 + frac * 0.48);
-        }
-      } else {
-        // 1웨이브: 우측 외곽에서 시차를 두고 달려 들어옴
-        ex = this.width + padX + idx * 34;
-        ey = this.height * (0.3 + frac * 0.42);
-      }
-
-      return {
-        uid: this.uidSeq++,
-        typeKey,
-        rowIdx: def.rowIdx,
-        name: def.name,
-        x: ex,
-        y: ey,
-        hp: Math.round(def.hp * sc),
-        maxHp: Math.round(def.hp * sc),
-        atk: Math.round(def.atk * sc),
-        def: def.def,
-        aspd: def.aspd,
-        range: def.range,
-        size: def.size,
-        ranged: def.ranged,
-        shield: def.shield,
-        boss: def.boss,
-        atkCd: 0.7 + idx * 0.14,
-        armorBreakAppliedAt: -999,
-        armorBreakDur: 5.0,
-        hitFlash: 0,
-        atkAnim: 0,
-        walkPhase: idx * 0.7,
-        facing: -1,
-        entering: true,
-        slamNext: def.boss ? this.battleTime + (def.slamFirst ?? 8) : 9999,
-        slamTelegraph: 0,
-        slamX: 0,
-        slamY: 0,
-        slamRadius: def.slamRadius ?? 90,
-        slamMult: def.slamMult ?? 2.0,
-        dead: false
-      };
-    });
-
+    this.enemies = spawnEnemies(this, () => this.uidSeq++);
     if (this.waveIdx > 0) {
       this.heroes.forEach((h) => {
         if (!h.dead) {
-          const heal = Math.round(h.maxHp * 0.2);
+          const heal = Math.round(h.maxHp * balance.combat.waveHeal);
           h.hp = Math.min(h.maxHp, h.hp + heal);
           this.spawnFloat(h.x, h.y - 34, `+${heal}`, '#7AF0A0', false);
         }
@@ -386,21 +316,29 @@ export class BattleEngine {
     this.floats.push({ x, y, text, color, big, life: 0.82, maxLife: 0.82 });
   }
 
-  private applyDamageToEnemy(hero: RuntimeHero, target: RuntimeEnemy, mult: number, opts?: { bonusMult?: number; crit?: boolean; suppressWeak?: boolean }) {
-    if (target.dead) return;
+  private applyDamageToEnemy(
+    hero: RuntimeHero,
+    target: RuntimeEnemy,
+    mult: number,
+    opts?: { bonusMult?: number; crit?: boolean; suppressWeak?: boolean }
+  ) {
+    if (hero.dead || target.dead || target.entering) return;
     const st = this.computeHeroStats(hero.id);
     const broken = this.isEnemyArmorBroken(target);
     let bonus = opts?.bonusMult ?? 1.0;
     let weakHit = false;
-    if (hero.id === 3 && broken) {
-      bonus *= 1.3;
+    if (heroesData[hero.id].trait === 'weak_spot' && broken) {
+      bonus *= balance.combat.weakSpot;
       weakHit = true;
     }
-    if (opts?.crit) bonus *= 1.5;
+    if (opts?.crit) bonus *= balance.combat.crit;
     const dmg = calcDamage({ atk: st.atk, mult, def: target.def, armorBroken: broken, bonusMult: bonus });
-    target.hp -= dmg;
+    const actual = Math.min(dmg, target.hp);
+    this.firstHit ??= this.battleTime;
+    if (target.ranged) this.rearDamage += actual;
+    target.hp -= actual;
     target.hitFlash = 0.15;
-    this.stageDmg[hero.id] += dmg;
+    this.stageDmg[hero.id] += actual;
 
     this.spawnFloat(
       target.x + (Math.random() - 0.5) * 16,
@@ -415,120 +353,25 @@ export class BattleEngine {
     if (target.hp <= 0) {
       target.hp = 0;
       target.dead = true;
-      this.hooks.onKillSilver(6);
+      this.hooks.onKillSilver(balance.killSilver);
       this.vfx.push({ type: 'coin', x: target.x, y: target.y - 14, color: '#FFCB66', t: 0, dur: 0.55 });
     }
   }
 
-  private castHeroExternal(hero: RuntimeHero, target: RuntimeEnemy) {
-    const st = this.computeHeroStats(hero.id);
-    const skillId = st.eq.external;
-    if (!skillId) return;
-    const def = booksData.find((b) => b.id === skillId)!;
-    const books = this.hooks.getBooks();
-    const star = books[skillId]?.star ?? 1;
-    let mult = this.getBookMult(skillId);
-    if (hero.id === 1) {
-      hero.yujinStacks = Math.min(5, hero.yujinStacks + 1);
-      mult *= 1 + 0.1 * hero.yujinStacks;
-    }
-    if (st.eq.internal === 'jaha') {
-      mult *= 1 + this.getBookMult('jaha');
-      hero.mp = Math.min(100, hero.mp + 6 + ((books.jaha?.star ?? 1) - 1));
-    }
-
-    hero.skillCd = def.cooldown * (st.eq.internal === 'jaha' && (books.jaha?.star ?? 1) >= 5 ? 0.9 : 1.0);
-    hero.atkAnim = 0.24;
-    this.hooks.onSfx('slash');
-
-    if (skillId === 'samjae') {
-      const broken = this.isEnemyArmorBroken(target);
-      this.vfx.push({ type: 'slash', x: hero.x + 14 * hero.facing, y: hero.y - 18, tx: target.x, ty: target.y - 18, color: '#3CE6C8', t: 0, dur: 0.28 });
-      this.applyDamageToEnemy(hero, target, mult);
-      const extra = (star >= 5 ? 1 : 0) + (broken ? 1 : 0);
-      if (extra > 0) {
-        const behind = this.enemies
-          .filter((e) => !e.dead && !e.entering && e !== target && e.x >= target.x - 10)
-          .sort((a, b) => a.x - b.x)
-          .slice(0, extra);
-        behind.forEach((b) => {
-          this.vfx.push({ type: 'slash', x: target.x, y: target.y - 18, tx: b.x, ty: b.y - 18, color: '#8CFFEE', t: 0, dur: 0.28 });
-          this.applyDamageToEnemy(hero, b, mult * 0.75, { crit: true });
-        });
-        if (broken && behind.length > 0) {
-          this.hooks.onSfx('combo');
-          this.hooks.onCombo('pierce', '합공! 방패 너머 한 수');
-        }
-      }
-    } else if (skillId === 'maehwa') {
-      const targets = this.enemies
-        .filter((e) => !e.dead && !e.entering)
-        .sort((a, b) => Math.hypot(a.x - hero.x, a.y - hero.y) - Math.hypot(b.x - hero.x, b.y - hero.y))
-        .slice(0, 3);
-      targets.forEach((t) => {
-        this.vfx.push({ type: 'slash', x: hero.x + 14 * hero.facing, y: hero.y - 18, tx: t.x, ty: t.y - 18, color: '#FF9AD2', t: 0, dur: 0.3 });
-        this.applyDamageToEnemy(hero, t, mult * 0.8, { crit: star >= 5 });
-      });
-    }
-  }
-
-  private castHeroUlt(hero: RuntimeHero) {
-    const st = this.computeHeroStats(hero.id);
-    const ultId = st.eq.ultimate;
-    const alive = this.enemies.filter((e) => !e.dead && !e.entering);
-    if (!ultId || !alive.length) return;
-
-    hero.mp = 0;
-    hero.atkAnim = 0.32;
-    let mentorBonus = 1.0;
-    if (hero.id === 0) {
-      this.mentorBuffTimer = 6.0;
-    } else if (this.mentorBuffTimer > 0) {
-      mentorBonus = 1.25;
-      this.mentorBuffTimer = 0;
-      this.spawnFloat(hero.x, hero.y - 46, '기초 교습 +25%', '#8CF5D2', false);
-    }
-
-    const star = this.hooks.getBooks()[ultId]?.star ?? 1;
-    const mult = this.getBookMult(ultId);
-
-    if (ultId === 'pagap') {
-      const target = alive.slice().sort((a, b) => b.def - a.def || a.x - b.x)[0];
-      this.hooks.onSfx('crack');
-      target.armorBreakAppliedAt = this.battleTime;
-      target.armorBreakDur = star >= 5 ? 6.0 : 5.0;
-      this.vfx.push({ type: 'impact', x: target.x, y: target.y - 16, color: '#FFAE42', t: 0, dur: 0.36 });
-      this.applyDamageToEnemy(hero, target, mult, { bonusMult: mentorBonus, crit: true });
-      this.spawnFloat(target.x, target.y - 54, '파갑! 방어 -60%', '#FF9E44', false);
-    } else if (ultId === 'chuhon') {
-      const brokenList = alive.filter((e) => this.isEnemyArmorBroken(e));
-      const target = brokenList[0] ?? alive.slice().sort((a, b) => a.x - b.x)[0];
-      const isCombo = this.isEnemyArmorBroken(target);
-      if (!isCombo && this.stageId === 3) this.missedCombo = true;
-      this.hooks.onSfx('dart');
-      this.vfx.push({ type: 'dart', x: hero.x + 14 * hero.facing, y: hero.y - 18, tx: target.x, ty: target.y - 18, color: '#FF5C5C', t: 0, dur: 0.25 });
-      const hits = isCombo ? 4 : 3;
-      for (let i = 0; i < hits; i++) {
-        this.applyDamageToEnemy(hero, target, mult, { bonusMult: mentorBonus, crit: i === hits - 1, suppressWeak: i > 0 });
-      }
-      if (isCombo) {
-        this.hooks.onSfx('combo');
-        this.hooks.onCombo('needle', '합공! 틈새를 꿰는 침 (+1발)');
-      }
-    } else if (ultId === 'hoechun') {
-      this.hooks.onSfx('heal');
+  private readonly skills: SkillContext = {
+    battle: this,
+    getBooks: () => this.hooks.getBooks(),
+    onSfx: (name) => this.hooks.onSfx(name),
+    combo: (kind, label) => this.combo(kind, label),
+    hit: (hero, target, mult, opts) => this.applyDamageToEnemy(hero, target, mult, opts),
+    label: (...args) => this.spawnFloat(...args),
+    miss: () => {
+      this.missedCombo = true;
+    },
+    heal: () => {
       this.healedOnce = true;
-      const aliveH = this.heroes.filter((h) => !h.dead);
-      const lowest = aliveH.slice().sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
-      aliveH.forEach((h) => {
-        const ratio = mult + (h === lowest ? 0.1 : 0);
-        const heal = Math.round(h.maxHp * ratio * mentorBonus);
-        h.hp = Math.min(h.maxHp, h.hp + heal);
-        this.vfx.push({ type: 'lotus', x: h.x, y: h.y, color: '#6FF0A5', t: 0, dur: 0.55 });
-        this.spawnFloat(h.x, h.y - 32, `+${heal}`, '#7AF0A0', h === lowest);
-      });
     }
-  }
+  };
 
   private damageHero(hero: RuntimeHero, rawAtk: number) {
     if (hero.dead) return;
@@ -544,12 +387,22 @@ export class BattleEngine {
     if (hero.hp <= 0) {
       hero.hp = 0;
       hero.dead = true;
+      this.firstCasualty ||= hero.name;
       if (!this.healedOnce) this.firstDeadBeforeHeal = true;
       this.spawnFloat(hero.x, hero.y - 30, '전투 불능', '#FF847A', false);
     }
   }
 
   public step(dt: number, rawDt: number) {
+    if (this.finished || !Number.isFinite(dt) || dt <= 0) return;
+    const tick = balance.combat.tickMs;
+    this.remainder += dt * 1e6;
+    while (this.remainder + 1e-6 >= tick * 1000 && !this.finished) {
+      this.remainder -= tick * 1000;
+      this.tick(tick / 1000, ((rawDt / dt) * tick) / 1000);
+    }
+  }
+  private tick(dt: number, rawDt: number) {
     this.vfx.forEach((v) => {
       v.t += dt;
     });
@@ -562,23 +415,23 @@ export class BattleEngine {
     const aliveH = this.heroes.filter((h) => !h.dead);
     const aliveE = this.enemies.filter((e) => !e.dead);
     if (!aliveH.length) {
-      const tip = this.firstDeadBeforeHeal
-        ? '체력을 단련하거나 아린(회춘결)을 첫 순서로 예약해 보세요.'
-        : '수련이나 절기 예약 순서를 조정한 뒤 다시 도전하세요.';
+      const tip = this.defeatTip(false);
+      this.finished = true;
       this.hooks.onDefeat(this.stageId, '전원 전투 불능', tip);
       return;
     }
     if (!aliveE.length) {
-      if (this.waveIdx < 2) {
+      if (this.waveIdx + 1 < this.waveCount) {
         this.waveIdx++;
         this.spawnWave();
       } else {
+        this.finished = true;
         this.hooks.onStageClear(this.stageId, this.patrolMode);
       }
       return;
     }
 
-    this.battleTime += dt;
+    this.battleTime = Math.round((this.battleTime + dt) * 1000) / 1000;
     if (this.mentorBuffTimer > 0) this.mentorBuffTimer = Math.max(0, this.mentorBuffTimer - dt);
     if (this.rallyCd > 0) this.rallyCd = Math.max(0, this.rallyCd - dt);
     if (this.rallyTimer > 0) {
@@ -588,9 +441,8 @@ export class BattleEngine {
 
     const stg = stagesData.find((s) => s.id === this.stageId)!;
     if (stg.timeLimit > 0 && aliveE.some((e) => e.boss) && this.battleTime >= stg.timeLimit) {
-      const tip = this.missedCombo
-        ? '백호(파갑권)를 먼저, 소연(추혼침)을 다음으로 예약해 보세요.'
-        : '검술 수련을 올리거나 비급 숙련·전수를 조정해 보세요.';
+      const tip = this.defeatTip(true);
+      this.finished = true;
       this.hooks.onDefeat(this.stageId, '제한 시간 초과', tip);
       return;
     }
@@ -606,22 +458,25 @@ export class BattleEngine {
             this.vfx.push({ type: 'slam', x: e.slamX, y: e.slamY, r: e.slamRadius, color: '#E85648', t: 0, dur: 0.4 });
             aliveH.forEach((h) => {
               if (Math.hypot(h.x - e.slamX, h.y - e.slamY) <= e.slamRadius) {
+                if (!h.dead) this.slamHits++;
                 this.damageHero(h, e.atk * e.slamMult);
               }
             });
-            e.slamNext = this.battleTime + (e.typeKey === 'boss110' ? 10 : 8);
+            e.slamNext = this.battleTime + (ENEMY_DEFS[e.typeKey].slamInterval ?? 8);
           }
         } else if (this.battleTime >= e.slamNext) {
-          const focus = aliveH.slice().sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0];
+          const focus = closest(e, aliveH);
+          if (!focus) continue;
           e.slamX = focus.x;
           e.slamY = focus.y;
-          e.slamTelegraph = e.typeKey === 'boss110' ? 2.0 : 1.5;
+          e.slamTelegraph = ENEMY_DEFS[e.typeKey].slamTelegraph ?? 1.5;
           this.hooks.onBanner('보스 강타 예고! 빈 곳을 눌러 집결 회피');
         }
       }
     }
 
     for (const h of aliveH) {
+      if (h.dead) continue;
       const st = this.computeHeroStats(h.id);
       if (st.maxHp !== h.maxHp) {
         const diff = st.maxHp - h.maxHp;
@@ -633,9 +488,11 @@ export class BattleEngine {
       if (h.yuunBuff > 0) h.yuunBuff = Math.max(0, h.yuunBuff - dt);
       if (st.eq.ultimate) h.mp = Math.min(100, h.mp + st.mpRate * dt);
 
-      const inBoundsEnemies = aliveE.filter((e) => !e.entering);
-      const targetPool = inBoundsEnemies.length > 0 ? inBoundsEnemies : aliveE;
-      const nearest = targetPool.slice().sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0];
+      const nearest =
+        closest(
+          h,
+          aliveE.filter((e) => !e.entering)
+        ) ?? closest(h, aliveE);
       let moved = false;
       if (this.rallyTarget && this.rallyTimer > 0) {
         const gx = Math.max(36, Math.min(this.width - 36, this.rallyTarget.x + ((h.id % 3) - 1) * 32));
@@ -660,12 +517,12 @@ export class BattleEngine {
       }
       h.walkPhase = moved ? h.walkPhase + dt * 9.5 : 0;
 
-      const aspdMult = h.yuunBuff > 0 ? 1.2 : 1.0;
+      const aspdMult = h.yuunBuff > 0 ? balance.combat.yuunAspd : 1.0;
       h.atkCd -= dt * aspdMult;
       h.skillCd -= dt;
       if (nearest && !nearest.entering && Math.hypot(nearest.x - h.x, nearest.y - h.y) <= st.range + 18) {
         if (st.eq.external && h.skillCd <= 0) {
-          this.castHeroExternal(h, nearest);
+          castExternal(this.skills, h, nearest);
           h.atkCd = 0.65 / st.aspd;
         } else if (h.atkCd <= 0) {
           h.atkCd = 1.0 / st.aspd;
@@ -686,32 +543,37 @@ export class BattleEngine {
     }
 
     const q = this.hooks.getQueue();
-    const engageable = aliveE.some((e) => !e.entering);
-    if (engageable) {
-      if (q.length > 0) {
-        const qHero = this.heroes[q[0]];
-        if (!qHero || qHero.dead || !this.getHeroBooks(q[0]).ultimate) {
-          this.hooks.shiftQueue();
-        } else if (qHero.mp >= 100) {
-          this.castHeroUlt(qHero);
-          this.hooks.shiftQueue();
+    if (aliveE.some((e) => !e.dead && !e.entering)) {
+      const repeat = this.hooks.getRepeat?.() ?? false;
+      const slot = this.order.next(
+        q,
+        repeat,
+        (id) => !!this.heroes[id] && !this.heroes[id].dead && !!this.getHeroBooks(id).ultimate
+      );
+      if (slot && this.heroes[slot.id].mp >= 100) {
+        if (castUltimate(this.skills, this.heroes[slot.id])) {
+          if (repeat) this.order.advance(slot.index);
+          else this.hooks.shiftQueue(slot.index);
         }
       } else if (this.hooks.getAutoUlt()) {
-        const ready = aliveH.find((h) => h.mp >= 100 && this.getHeroBooks(h.id).ultimate);
-        if (ready) this.castHeroUlt(ready);
+        // Unreserved support skills can fire without disturbing the planned sequence.
+        const ready = aliveH.find(
+          (h) => !h.dead && !q.includes(h.id) && h.mp >= 100 && this.getHeroBooks(h.id).ultimate
+        );
+        if (ready) castUltimate(this.skills, ready);
       }
     }
 
     const formation = this.hooks.getFormation();
     for (const e of aliveE) {
-      if (e.slamTelegraph > 0) continue;
+      if (e.dead || e.slamTelegraph > 0) continue;
       let target: RuntimeHero | null = null;
-      if (formation === 'front' && !this.heroes[2].dead) {
-        const dTank = Math.hypot(this.heroes[2].x - e.x, this.heroes[2].y - e.y);
-        if (dTank < 210 || !e.ranged) target = this.heroes[2];
+      if (formation === 'front' && !this.heroes[this.tankId].dead) {
+        const dTank = Math.hypot(this.heroes[this.tankId].x - e.x, this.heroes[this.tankId].y - e.y);
+        if (dTank < 210 || !e.ranged) target = this.heroes[this.tankId];
       }
       if (!target) {
-        target = aliveH.slice().sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0];
+        target = closest(e, aliveH) ?? null;
       }
       if (!target) continue;
 
@@ -730,7 +592,7 @@ export class BattleEngine {
         e.walkPhase += dt * 8.5;
 
         for (const other of aliveE) {
-          if (other === e) continue;
+          if (other.dead || other === e) continue;
           const ox = e.x - other.x;
           const oy = e.y - other.y;
           const od = Math.hypot(ox, oy);
@@ -748,7 +610,16 @@ export class BattleEngine {
           e.atkCd = 1.0 / e.aspd;
           e.atkAnim = 0.18;
           if (e.ranged) {
-            this.vfx.push({ type: 'dart', x: e.x - 10, y: e.y - 16, tx: target.x, ty: target.y - 16, color: '#A36B42', t: 0, dur: 0.2 });
+            this.vfx.push({
+              type: 'dart',
+              x: e.x - 10,
+              y: e.y - 16,
+              tx: target.x,
+              ty: target.y - 16,
+              color: '#A36B42',
+              t: 0,
+              dur: 0.2
+            });
           }
           this.damageHero(target, e.atk);
         }

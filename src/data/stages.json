@@ -6,7 +6,32 @@
     "scale": 0.8,
     "silverPerHour": 300,
     "xpPerHour": 60,
-    "timeLimit": 0
+    "timeLimit": 0,
+    "waves": [
+      [
+        "bandit",
+        "bandit",
+        "bandit"
+      ],
+      [
+        "bandit",
+        "bandit",
+        "bandit",
+        "bandit"
+      ],
+      [
+        "bandit",
+        "bandit",
+        "bandit",
+        "bandit"
+      ]
+    ],
+    "firstReward": {
+      "silver": 40,
+      "xp": 15,
+      "tickets": 0,
+      "debt": 0
+    }
   },
   {
     "id": 2,
@@ -15,16 +40,69 @@
     "scale": 0.9,
     "silverPerHour": 300,
     "xpPerHour": 60,
-    "timeLimit": 0
+    "timeLimit": 0,
+    "waves": [
+      [
+        "bandit",
+        "bandit",
+        "bandit"
+      ],
+      [
+        "bandit",
+        "bandit",
+        "bandit",
+        "bandit"
+      ],
+      [
+        "bandit",
+        "bandit",
+        "bandit",
+        "bandit"
+      ]
+    ],
+    "firstReward": {
+      "silver": 40,
+      "xp": 15,
+      "tickets": 0,
+      "debt": 0
+    }
   },
   {
     "id": 3,
     "code": "1-3",
     "name": "방패 길목",
-    "scale": 1.0,
+    "scale": 1,
     "silverPerHour": 300,
     "xpPerHour": 60,
-    "timeLimit": 0
+    "timeLimit": 0,
+    "waves": [
+      [
+        "bandit",
+        "bandit",
+        "bandit"
+      ],
+      [
+        "shield",
+        "bandit",
+        "bandit"
+      ],
+      [
+        "shield",
+        "shield",
+        "bandit",
+        "bandit"
+      ]
+    ],
+    "firstReward": {
+      "silver": 40,
+      "xp": 15,
+      "tickets": 0,
+      "debt": 0
+    },
+    "openingMp": {
+      "pagap": 100,
+      "chuhon": 100
+    }
   },
   {
     "id": 4,
@@ -33,16 +111,67 @@
     "scale": 1.05,
     "silverPerHour": 300,
     "xpPerHour": 60,
-    "timeLimit": 0
+    "timeLimit": 0,
+    "waves": [
+      [
+        "bandit",
+        "bandit",
+        "bandit",
+        "bandit"
+      ],
+      [
+        "archer",
+        "archer",
+        "bandit",
+        "bandit"
+      ],
+      [
+        "shield",
+        "archer",
+        "archer",
+        "bandit"
+      ]
+    ],
+    "firstReward": {
+      "silver": 40,
+      "xp": 15,
+      "tickets": 0,
+      "debt": 0
+    }
   },
   {
     "id": 5,
     "code": "1-5",
     "name": "산적 두목",
-    "scale": 1.0,
+    "scale": 1,
     "silverPerHour": 450,
     "xpPerHour": 90,
-    "timeLimit": 30
+    "timeLimit": 30,
+    "waves": [
+      [
+        "bandit",
+        "bandit",
+        "bandit",
+        "bandit"
+      ],
+      [
+        "shield",
+        "archer",
+        "bandit",
+        "bandit"
+      ],
+      [
+        "boss15",
+        "bandit",
+        "bandit"
+      ]
+    ],
+    "firstReward": {
+      "silver": 100,
+      "xp": 15,
+      "tickets": 1,
+      "debt": 0
+    }
   },
   {
     "id": 6,
@@ -51,7 +180,33 @@
     "scale": 1.1,
     "silverPerHour": 450,
     "xpPerHour": 90,
-    "timeLimit": 0
+    "timeLimit": 0,
+    "waves": [
+      [
+        "shield",
+        "bandit",
+        "bandit",
+        "bandit"
+      ],
+      [
+        "shield",
+        "archer",
+        "archer",
+        "bandit"
+      ],
+      [
+        "shield",
+        "shield",
+        "archer",
+        "bandit"
+      ]
+    ],
+    "firstReward": {
+      "silver": 40,
+      "xp": 15,
+      "tickets": 0,
+      "debt": 0
+    }
   },
   {
     "id": 7,
@@ -60,7 +215,34 @@
     "scale": 1.18,
     "silverPerHour": 540,
     "xpPerHour": 108,
-    "timeLimit": 0
+    "timeLimit": 0,
+    "waves": [
+      [
+        "shield",
+        "bandit",
+        "bandit",
+        "bandit"
+      ],
+      [
+        "shield",
+        "shield",
+        "bandit",
+        "bandit"
+      ],
+      [
+        "shield",
+        "shield",
+        "archer",
+        "bandit",
+        "bandit"
+      ]
+    ],
+    "firstReward": {
+      "silver": 200,
+      "xp": 30,
+      "tickets": 0,
+      "debt": 0
+    }
   },
   {
     "id": 8,
@@ -69,7 +251,34 @@
     "scale": 1.25,
     "silverPerHour": 540,
     "xpPerHour": 108,
-    "timeLimit": 0
+    "timeLimit": 0,
+    "waves": [
+      [
+        "archer",
+        "archer",
+        "bandit",
+        "bandit"
+      ],
+      [
+        "shield",
+        "archer",
+        "archer",
+        "archer"
+      ],
+      [
+        "shield",
+        "archer",
+        "archer",
+        "archer",
+        "archer"
+      ]
+    ],
+    "firstReward": {
+      "silver": 40,
+      "xp": 15,
+      "tickets": 0,
+      "debt": 0
+    }
   },
   {
     "id": 9,
@@ -78,15 +287,70 @@
     "scale": 1.3,
     "silverPerHour": 540,
     "xpPerHour": 108,
-    "timeLimit": 0
+    "timeLimit": 0,
+    "waves": [
+      [
+        "shield",
+        "shield",
+        "archer",
+        "archer"
+      ],
+      [
+        "shield",
+        "shield",
+        "archer",
+        "archer",
+        "bandit"
+      ],
+      [
+        "shield",
+        "shield",
+        "shield",
+        "archer",
+        "archer",
+        "archer"
+      ]
+    ],
+    "firstReward": {
+      "silver": 40,
+      "xp": 15,
+      "tickets": 0,
+      "debt": 0
+    }
   },
   {
     "id": 10,
     "code": "1-10",
     "name": "산채주 결전",
-    "scale": 1.0,
+    "scale": 1,
     "silverPerHour": 600,
     "xpPerHour": 120,
-    "timeLimit": 40
+    "timeLimit": 40,
+    "waves": [
+      [
+        "shield",
+        "shield",
+        "archer",
+        "archer"
+      ],
+      [
+        "shield",
+        "shield",
+        "archer",
+        "archer",
+        "bandit"
+      ],
+      [
+        "boss110",
+        "archer",
+        "archer"
+      ]
+    ],
+    "firstReward": {
+      "silver": 250,
+      "xp": 15,
+      "tickets": 1,
+      "debt": 3000
+    }
   }
 ]

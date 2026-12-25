@@ -1,0 +1,71 @@
+{
+  "initial": {
+    "silver": 32,
+    "xp": 0,
+    "tickets": 2,
+    "debt": 30000
+  },
+  "holders": {
+    "samjae": 0,
+    "pagap": 2,
+    "chuhon": 3,
+    "yuun": 1,
+    "hoechun": 4
+  },
+  "queue": [
+    2,
+    3
+  ],
+  "killSilver": 6,
+  "repeatReward": {
+    "silver": 25,
+    "xp": 8,
+    "tickets": 0,
+    "debt": 0
+  },
+  "duplicateXp": 30,
+  "starCost": 30,
+  "maxStar": 5,
+  "training": {
+    "base": 20,
+    "step": 10,
+    "caps": [
+      10,
+      20
+    ],
+    "breakthrough": 10,
+    "sword": 0.05,
+    "hp": 0.05,
+    "qi": 0.03
+  },
+  "combat": {
+    "tickMs": 10,
+    "startingMp": 25,
+    "ironBody": 0.03,
+    "weakSpot": 1.3,
+    "crit": 1.5,
+    "waveHeal": 0.2,
+    "mentorDuration": 6,
+    "mentorBonus": 1.25,
+    "pierceWidth": 55,
+    "pierce": 0.75,
+    "armorDuration": 5,
+    "armorReduction": 0.6,
+    "steadyMax": 5,
+    "steadyPerStack": 0.1,
+    "geumgangDef": 1.4,
+    "jahaMp": 6,
+    "jahaCooldown": 0.9,
+    "maehwaMult": 0.8,
+    "maehwaTargets": 3,
+    "healLowest": 0.1,
+    "yuunTime": 3,
+    "yuunAspd": 1.2,
+    "rangeScale": 44,
+    "moveSpeed": 104,
+    "rallyDuration": 1.6,
+    "rallyCooldown": 3
+  },
+  "patrolHours": 12,
+  "practiceSeconds": 20
+}
