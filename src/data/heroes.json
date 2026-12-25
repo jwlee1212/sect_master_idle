@@ -1,0 +1,67 @@
+[
+  {
+    "id": 0,
+    "name": "장문인",
+    "color": "#399672",
+    "hp": 600,
+    "atk": 50,
+    "def": 30,
+    "aspd": 1.0,
+    "range": 1.5,
+    "mpRate": 10.0,
+    "trait": "mentor_boost",
+    "traitName": "기초 교습"
+  },
+  {
+    "id": 1,
+    "name": "유진",
+    "color": "#386CB8",
+    "hp": 550,
+    "atk": 55,
+    "def": 25,
+    "aspd": 1.1,
+    "range": 1.5,
+    "mpRate": 10.0,
+    "trait": "steady_effort",
+    "traitName": "우직한 노력"
+  },
+  {
+    "id": 2,
+    "name": "백호",
+    "color": "#E07B2F",
+    "hp": 850,
+    "atk": 42,
+    "def": 45,
+    "aspd": 0.9,
+    "range": 1.2,
+    "mpRate": 10.0,
+    "trait": "iron_body",
+    "traitName": "강골"
+  },
+  {
+    "id": 3,
+    "name": "소연",
+    "color": "#D64949",
+    "hp": 480,
+    "atk": 58,
+    "def": 20,
+    "aspd": 1.15,
+    "range": 4.5,
+    "mpRate": 10.0,
+    "trait": "weak_spot",
+    "traitName": "약점 간파"
+  },
+  {
+    "id": 4,
+    "name": "아린",
+    "color": "#9D73CF",
+    "hp": 500,
+    "atk": 45,
+    "def": 22,
+    "aspd": 1.0,
+    "range": 4.2,
+    "mpRate": 13.5,
+    "trait": "innate_qi",
+    "traitName": "천생내공"
+  }
+]

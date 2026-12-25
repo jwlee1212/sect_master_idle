@@ -1,0 +1,37 @@
+export type BookCategory = 'external' | 'internal' | 'footwork' | 'ultimate';
+export type BookRank = 'N' | 'R' | 'SR' | 'SSR' | 'UR';
+export type FormationType = 'front' | 'spread';
+
+export interface HeroDef {
+  id: number;
+  name: string;
+  color: string;
+  hp: number;
+  atk: number;
+  def: number;
+  aspd: number;
+  range: number;
+  mpRate: number;
+  trait: string;
+  traitName: string;
+}
+
+export interface BookState {
+  owned: boolean;
+  star: number;
+  holder: number; // -1 if unequipped
+}
+
+export interface SaveDataV1 {
+  version: 1;
+  savedAt: number;
+  resources: { silver: number; xp: number; tickets: number; debt: number };
+  realm: number;
+  train: { sword: number; hp: number; qi: number };
+  stage: { current: number; maxCleared: number; autoChallenge: boolean };
+  formation: FormationType;
+  queue: number[];
+  books: Record<string, BookState>;
+  codex: { needle: number; pierce: number };
+  patrol: { lastSettledAt: number; silverFrac: number; xpFrac: number };
+}

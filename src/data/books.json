@@ -1,0 +1,84 @@
+[
+  {
+    "id": "samjae",
+    "name": "삼재검법",
+    "category": "external",
+    "rank": "N",
+    "cooldown": 4.0,
+    "baseMult": 1.6,
+    "perStar": 0.2,
+    "comboTag": "exploit"
+  },
+  {
+    "id": "maehwa",
+    "name": "매화검법",
+    "category": "external",
+    "rank": "SR",
+    "cooldown": 4.5,
+    "baseMult": 2.1,
+    "perStar": 0.25,
+    "comboTag": null
+  },
+  {
+    "id": "pagap",
+    "name": "파갑권",
+    "category": "ultimate",
+    "rank": "R",
+    "cooldown": 0,
+    "baseMult": 2.2,
+    "perStar": 0.25,
+    "comboTag": "opener",
+    "armorBreakSec": 5.0
+  },
+  {
+    "id": "chuhon",
+    "name": "추혼침",
+    "category": "ultimate",
+    "rank": "SR",
+    "cooldown": 0,
+    "baseMult": 0.95,
+    "perStar": 0.15,
+    "comboTag": "exploit",
+    "hits": 3
+  },
+  {
+    "id": "hoechun",
+    "name": "회춘결",
+    "category": "ultimate",
+    "rank": "R",
+    "cooldown": 0,
+    "baseMult": 0.22,
+    "perStar": 0.03,
+    "comboTag": null
+  },
+  {
+    "id": "yuun",
+    "name": "유운보",
+    "category": "footwork",
+    "rank": "R",
+    "cooldown": 0,
+    "baseMult": 0.25,
+    "perStar": 0.05,
+    "comboTag": null
+  },
+  {
+    "id": "geumgang",
+    "name": "금강불괴신공",
+    "category": "internal",
+    "rank": "SR",
+    "cooldown": 0,
+    "baseMult": 0.1,
+    "perStar": 0.02,
+    "comboTag": null
+  },
+  {
+    "id": "jaha",
+    "name": "자하심법",
+    "category": "internal",
+    "rank": "R",
+    "cooldown": 0,
+    "baseMult": 0.15,
+    "perStar": 0.03,
+    "comboTag": null
+  }
+]
