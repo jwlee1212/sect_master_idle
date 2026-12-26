@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 
 declare global {
   interface Window {
+    advanceFrames(count: number): void;
     recordDecode(seconds: number): Promise<void>;
   }
 }
@@ -25,6 +26,28 @@ test('전장과 장경각', async ({ page }) => {
   await page.clock.pauseAt(new Date('2026-01-01T00:00:10Z'));
   // Preserve the exact frame for readback even if Chromium skips a compositor frame.
   await page.addInitScript(() => {
+    // Drive Pixi at exact 16 ms intervals, including the first frame after loading.
+    let now = 0;
+    let nextId = 0;
+    const frames = new Map<number, FrameRequestCallback>();
+    Object.defineProperty(performance, 'now', { value: () => now });
+    window.requestAnimationFrame = (callback) => {
+      frames.set(++nextId, callback);
+      return nextId;
+    };
+    window.cancelAnimationFrame = (id) => {
+      frames.delete(id);
+    };
+    window.advanceFrames = (count) => {
+      for (let i = 0; i < count; i++) {
+        now += 16;
+        for (const id of Array.from(frames.keys())) {
+          const frame = frames.get(id);
+          frames.delete(id);
+          frame?.(now);
+        }
+      }
+    };
     const proto = HTMLCanvasElement.prototype;
     proto.getContext = new Proxy(proto.getContext, {
       apply(target, canvas, args) {
@@ -35,7 +58,7 @@ test('전장과 장경각', async ({ page }) => {
   });
   await page.goto('/');
   await expect(page.locator('canvas[data-ready]')).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => window.advanceFrames(91));
   await page.clock.runFor(1456);
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -57,6 +80,7 @@ test('전장과 장경각', async ({ page }) => {
   await page.getByRole('button', { name: /비급 뽑기 1회/ }).click();
   await page.getByRole('button', { name: /연출 건너뛰기/ }).click();
   await page.clock.runFor(1800);
+  await page.evaluate(() => window.advanceFrames(30));
   await expect(page.locator('.gacha-reveal')).toBeVisible();
   await expect(page.locator('.gacha-top .res-chip')).toHaveText('1');
   await page.getByRole('button', { name: /전투로/ }).click();

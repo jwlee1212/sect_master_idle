@@ -29,7 +29,7 @@ export function BookScreen({
   const def = booksData.find((b) => b.id === selectedBook) ?? booksData[0];
   const bk = store.books[def.id];
   const upCost = masteryCost(def.id, bk.star);
-  const comboHint = getBookComboHint(def.id);
+  const comboHint = getBookComboHint(def.id, store.books);
   const rec = RECOMMEND_DISCIPLE[def.id];
   const starPowerDelta = calcBookStarPowerDelta(
     { train: store.train, books: store.books, realm: store.realm },

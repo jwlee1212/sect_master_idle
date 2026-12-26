@@ -22,6 +22,9 @@ export interface RuntimeHero {
   atkCd: number;
   skillCd: number;
   yujinStacks: number;
+  jahaCasts: number;
+  regen?: { source: number; next: number; remaining: number };
+  reflectOwner?: number;
   shieldUntil: number;
   demonUntil: number;
   demonHits: number;
@@ -305,6 +308,7 @@ export class BattleEngine {
         atkCd: 0.3 + def.id * 0.1,
         skillCd: 1.5,
         yujinStacks: 0,
+        jahaCasts: 0,
         shieldUntil: 0,
         swiftUntil: 0,
         demonUntil: 0,
@@ -348,7 +352,12 @@ export class BattleEngine {
         living.find((h) => h.id === this.tankId && this.hooks.getFormation() === 'front') ??
         living.reduce((a, b) => (a.x > b.x ? a : b));
       for (const hero of books.geumgang.star === balance.maxStar ? living : [front])
-        shield(hero, effects.geumgang.shield, now + effects.geumgang.duration);
+        shield(
+          hero,
+          effects.geumgang.shield,
+          now + effects.geumgang.duration,
+          books.geumgang.star === balance.maxStar ? books.geumgang.holder : undefined
+        );
     }
   }
 
@@ -403,7 +412,7 @@ export class BattleEngine {
     hero: RuntimeHero,
     target: RuntimeEnemy,
     mult: number,
-    opts?: { bonusMult?: number; crit?: boolean; suppressWeak?: boolean; secondary?: boolean }
+    opts?: { bonusMult?: number; crit?: boolean; suppressWeak?: boolean; secondary?: boolean; ignoreDefense?: boolean }
   ) {
     if (hero.dead || target.dead || target.entering) return;
     const st = this.computeHeroStats(hero.id);
@@ -422,13 +431,22 @@ export class BattleEngine {
       bonus *= 1 + this.getBookMult('heogong');
       hero.rallyStrikeUntil = 0;
     }
-    const dmg = calcDamage({ atk: st.atk, mult, def: target.def, armorBroken: broken, bonusMult: bonus });
+    const dmg = calcDamage({
+      atk: st.atk,
+      mult,
+      def: opts?.ignoreDefense ? 0 : target.def,
+      armorBroken: broken,
+      bonusMult: bonus
+    });
     const actual = this.deal(hero, target, dmg, critical, weakHit, opts?.suppressWeak);
     if (!direct) return;
     if (st.eq.footwork === 'chilsung' && target.wounds.length) {
       hero.swiftUntil = Math.max(hero.swiftUntil, this.battleTime + effects.chilsung.duration);
       if (critical && books.chilsung.star === balance.maxStar)
-        hero.swiftUntil = Math.min(this.battleTime + effects.chilsung.cap, hero.swiftUntil + effects.chilsung.extend);
+        target.woundUntil = Math.min(
+          this.battleTime + effects.chilsung.cap,
+          target.woundUntil + effects.chilsung.extend
+        );
     }
     if (st.eq.internal === 'hanbing' && this.roll(this.getBookMult('hanbing'))) {
       addWound(target, hero.id, st.atk, 1, this.battleTime);
@@ -510,7 +528,7 @@ export class BattleEngine {
     }
   };
 
-  private damageHero(hero: RuntimeHero, rawAtk: number, slam = false) {
+  private damageHero(hero: RuntimeHero, attacker: RuntimeEnemy, slam = false) {
     if (hero.dead) return;
     const st = this.computeHeroStats(hero.id);
     if (!slam && st.eq.footwork === 'maehwa_step' && this.roll(this.getBookMult('maehwa_step'))) {
@@ -520,11 +538,14 @@ export class BattleEngine {
     }
     if (slam && st.eq.footwork === 'budong' && this.hooks.getBooks().budong.star === balance.maxStar)
       hero.guardUntil = this.battleTime + effects.budong.duration;
+    const rawAtk = attacker.atk * (slam ? attacker.slamMult : 1);
     let dmg = Math.max(1, Math.round(rawAtk * (100 / (100 + st.def)) * (1 - st.dmgReduce)));
     if (hero.shieldHp > 0) {
       const abs = Math.min(hero.shieldHp, dmg);
       hero.shieldHp -= abs;
       dmg -= abs;
+      if (hero.reflectOwner !== undefined)
+        this.deal(this.heroes[hero.reflectOwner], attacker, Math.floor(abs * effects.geumgang.reflect));
     }
     hero.hp -= dmg;
     hero.hitFlash = 0.14;
@@ -615,7 +636,7 @@ export class BattleEngine {
             aliveH.forEach((h) => {
               if (Math.hypot(h.x - e.slamX, h.y - e.slamY) <= e.slamRadius) {
                 if (!h.dead) this.slamHits++;
-                this.damageHero(h, e.atk * e.slamMult, true);
+                this.damageHero(h, e, true);
               }
             });
             e.slamNext = this.battleTime + (ENEMY_DEFS[e.typeKey].slamInterval ?? 8);
@@ -638,6 +659,14 @@ export class BattleEngine {
         const diff = st.maxHp - h.maxHp;
         h.maxHp = st.maxHp;
         if (diff > 0) h.hp = Math.min(h.maxHp, h.hp + diff);
+      }
+      const regen = h.regen;
+      if (regen && regen.next <= this.battleTime) {
+        const external = h.id !== regen.source && h.demonUntil > this.battleTime;
+        const amount = Math.round(h.maxHp * effects.hoechun.regen * (external ? effects.cheonma.externalHeal : 1));
+        h.hp = Math.min(h.maxHp, h.hp + amount);
+        regen.next += 1;
+        if (--regen.remaining === 0) h.regen = undefined;
       }
       if (h.hitFlash > 0) h.hitFlash = Math.max(0, h.hitFlash - dt);
       if (h.atkAnim > 0) h.atkAnim = Math.max(0, h.atkAnim - dt);
@@ -764,7 +793,13 @@ export class BattleEngine {
         }
       } else {
         e.walkPhase = 0;
-        e.atkCd -= dt;
+        const ice = this.hooks.getBooks().hanbing;
+        const chilled =
+          ice?.star === balance.maxStar &&
+          ice.holder >= 0 &&
+          !this.heroes[ice.holder].dead &&
+          e.wounds.length >= effects.hanbing.stacks;
+        e.atkCd -= dt * (chilled ? 1 - effects.hanbing.attackSlow : 1);
         if (e.atkCd <= 0) {
           e.atkCd = 1.0 / e.aspd;
           e.atkAnim = 0.18;
@@ -780,7 +815,7 @@ export class BattleEngine {
               dur: 0.2
             });
           }
-          this.damageHero(target, e.atk);
+          this.damageHero(target, e);
         }
       }
     }

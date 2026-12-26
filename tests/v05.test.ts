@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import books from '../src/data/books.json';
 import stages from '../src/data/stages.json';
 import { addWound, armorBreak, shield, tickWounds } from '../src/engine/effects';
-import { comboKeys, comboTotal } from '../src/engine/combos';
-import { getTrainingTotalCost } from '../src/engine/formulas';
+import { comboKeys, comboTotal, comboSources } from '../src/engine/combos';
+import { getTrainingTotalCost, settleOfflinePatrol } from '../src/engine/formulas';
 import { practice } from '../src/engine/practice';
 import { decode, initialSave, PRIMARY } from '../src/services/saveService';
 import { masteryCost } from '../src/store/economy';
@@ -147,7 +147,101 @@ describe('v0.5 실전 연계', () => {
   });
 });
 
+describe('v0.5 5성 효과', () => {
+  it('파갑권은 주변 세 명까지 약화하고 추혼침의 추가 침은 마기를 쌓지 않는다', () => {
+    const a = arena({ pagap: 2, chuhon: 0, cheonma: 0 }, 5);
+    a.enemy.def = 100;
+    a.engine.enemies.push(...[255, 260, 265, 450].map((x) => ({ ...a.enemy, uid: x, x, wounds: [] })));
+    a.ultimate(2);
+    expect(a.engine.enemies.filter((e) => a.engine.isEnemyArmorBroken(e))).toHaveLength(3);
+    expect(a.enemy.armorBreakDur).toBeCloseTo(6);
+    a.ultimate(0);
+    expect(a.engine.heroes[0].demonHits).toBe(3);
+    expect(a.engine.combos.needle).toBe(1);
+    expect(a.engine.stageDmg[0]).toBe(4 * Math.round((50 * 1.55) / 1.4) + Math.round(50 * 1.55 * 1.5));
+  });
+
+  it('금강 보호막은 흡수량만 반사하고 회춘결은 생존 아군에게 네 번 더 회복', () => {
+    const a = arena({ geumgang: 2, hoechun: 4 }, 5);
+    const tank = a.engine.heroes[2];
+    Object.assign(a.enemy, { atk: 100, atkCd: 0 });
+    const before = tank.shieldHp;
+    a.tick();
+    expect(a.engine.stageDmg[2]).toBeGreaterThan(0);
+    expect(a.engine.stageDmg[2]).toBe(Math.floor((before - tank.shieldHp) * 0.2));
+    a.enemy.atkCd = 60;
+    tank.hp = 10;
+    a.ultimate(4);
+    const hp = tank.hp;
+    a.tick(4.5);
+    expect(tank.hp - hp).toBe(4 * Math.round(tank.maxHp * 0.03));
+    expect(tank.regen).toBeUndefined();
+  });
+
+  it('한빙진기의 공속 감소는 내상 10중첩, 칠성보의 연장은 내상에만 적용', () => {
+    const a = arena({ hanbing: 2, chilsung: 0, maehwa: 0 }, 5);
+    addWound(a.enemy, 2, 50, 10, 0);
+    a.external(0);
+    expect(a.enemy.atkCd).toBeCloseTo(60 - 0.0075);
+    expect(a.enemy.woundUntil).toBe(8);
+    expect(a.engine.heroes[0].swiftUntil).toBeCloseTo(3.01);
+    addWound(a.enemy, 2, 50, 1, 0.1);
+    expect(a.enemy.woundUntil).toBe(8);
+    a.enemy.wounds = [];
+    a.tick();
+    expect(a.enemy.atkCd).toBeCloseTo(60 - 0.0175);
+  });
+
+  it('자하심법은 외공 3회 이후 다음 시전만 강화한다', () => {
+    const a = arena({ jaha: 0, samjae: 0 }, 5);
+    const hits = Array.from({ length: 5 }, () => {
+      const before = a.enemy.hp;
+      a.external(0);
+      return before - a.enemy.hp;
+    });
+    expect(hits).toEqual([152, 152, 152, 213, 152]);
+  });
+
+  it('허공답보와 나한권의 시동 연계는 5성부터 표시한다', () => {
+    const s = initialSave(0);
+    for (const id of ['heogong', 'nahan']) s.books[id] = { holder: 2, owned: true, star: 4 };
+    expect(comboSources('needle', s.books)).not.toContain('heogong');
+    expect(comboSources('lotus', s.books)).not.toContain('nahan');
+    s.books.heogong.star = s.books.nahan.star = 5;
+    expect(comboSources('needle', s.books)).toContain('heogong');
+    expect(comboSources('lotus', s.books)).toContain('nahan');
+  });
+});
+
 describe('v0.5 성장과 저장', () => {
+  it('모든 관문에서 불규칙한 저장 간격으로 잘라도 한 시간 정산과 정확히 같다', () => {
+    for (const { silverPerHour, xpPerHour } of stages) {
+      let silver = 0,
+        xp = 0,
+        silverFrac = 0,
+        xpFrac = 0;
+      for (let t = 0; t < hour; t += 4173) {
+        const s = settleOfflinePatrol({
+          lastSettledAtMs: t,
+          nowMs: Math.min(hour, t + 4173),
+          silverPerHour,
+          xpPerHour,
+          silverFrac,
+          xpFrac
+        });
+        silver += s.silverGained;
+        xp += s.xpGained;
+        silverFrac = s.nextSilverFrac;
+        xpFrac = s.nextXpFrac;
+      }
+      expect({ silver, xp, silverFrac, xpFrac }).toEqual({
+        silver: silverPerHour,
+        xp: xpPerHour,
+        silverFrac: 0,
+        xpFrac: 0
+      });
+    }
+  });
   it('기존 8권의 소유, 강화, 예약, 편성 두 벌 및 합공 기록을 보존', () => {
     const old = initialSave(baseTime);
     old.books.pagap.star = 4;

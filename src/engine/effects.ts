@@ -1,10 +1,11 @@
 import { effects } from '../data/balance.json';
 import type { RuntimeHero, RuntimeEnemy } from './battleEngine';
 
-export function shield(h: RuntimeHero, ratio: number, until: number) {
+export function shield(h: RuntimeHero, ratio: number, until: number, reflectOwner?: number) {
   const hp = Math.round(h.maxHp * ratio);
   if (hp > h.shieldHp || (hp === h.shieldHp && until > h.shieldUntil)) {
     h.shieldHp = hp;
+    h.reflectOwner = reflectOwner;
     h.shieldUntil = until;
   }
 }
@@ -19,7 +20,7 @@ export function addWound(e: RuntimeEnemy, source: number, atk: number, count: nu
   if (e.dead) return;
   if (now >= e.woundUntil) e.wounds = [];
   if (!e.wounds.length) e.woundTick = Math.round((now + effects.wound.interval) * 1000) / 1000;
-  e.woundUntil = Math.round((now + effects.wound.duration) * 1000) / 1000;
+  e.woundUntil = Math.max(e.woundUntil, Math.round((now + effects.wound.duration) * 1000) / 1000);
   for (let i = 0; i < count; i++) e.wounds.push({ source, atk });
   e.wounds = e.wounds.slice(-effects.wound.limit);
 }

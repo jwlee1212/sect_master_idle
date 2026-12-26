@@ -1,5 +1,5 @@
 import { addWound, armorBreak, shield } from './effects';
-import { combos, type ComboKind } from './combos';
+import { combos, comboSources, type ComboKind } from './combos';
 import heroesData from '../data/heroes.json';
 import booksData from '../data/books.json';
 import balance, { effects } from '../data/balance.json';
@@ -27,7 +27,7 @@ export interface SkillContext extends Pick<BattleHooks, 'onSfx' | 'getBooks'> {
     hero: RuntimeHero,
     target: RuntimeEnemy,
     mult: number,
-    opts?: { bonusMult?: number; crit?: boolean; suppressWeak?: boolean; secondary?: boolean }
+    opts?: { bonusMult?: number; crit?: boolean; suppressWeak?: boolean; secondary?: boolean; ignoreDefense?: boolean }
   ) => void;
   label: (x: number, y: number, text: string, color: string, big: boolean) => void;
   miss: () => void;
@@ -36,7 +36,10 @@ export interface SkillContext extends Pick<BattleHooks, 'onSfx' | 'getBooks'> {
 
 function trigger(ctx: SkillContext, kind: ComboKind, hero: RuntimeHero) {
   const combo = combos[kind];
-  const source = combo.sources.map((id) => ctx.battle.heroes[ctx.getBooks()[id]?.holder]).find((h) => h && !h.dead);
+  const books = ctx.getBooks();
+  const source = comboSources(kind, books)
+    .map((id) => ctx.battle.heroes[books[id]?.holder])
+    .find((h) => h && !h.dead);
   if (source && source !== hero) {
     ctx.battle.vfx.push({
       type: 'combo_link',
@@ -67,6 +70,10 @@ export function castExternal(ctx: SkillContext, hero: RuntimeHero, target: Runti
   }
   if (st.eq.internal === 'jaha') {
     mult *= 1 + ctx.battle.getBookMult('jaha');
+    if (books.jaha.star === balance.maxStar && ++hero.jahaCasts > effects.jaha.casts) {
+      mult *= 1 + effects.jaha.bonus;
+      hero.jahaCasts = 0;
+    }
     hero.mp = Math.min(100, hero.mp + balance.combat.jahaMp + ((books.jaha?.star ?? 1) - 1));
   }
 
@@ -219,27 +226,41 @@ export function castUltimate(ctx: SkillContext, hero: RuntimeHero) {
   if (ultId === 'pagap') {
     const target = alive.slice().sort((a, b) => b.def - a.def || a.x - b.x)[0];
     ctx.onSfx('crack');
-    armorBreak(target, now, balance.combat.armorDuration + (star >= balance.maxStar ? 1 : 0));
-    ctx.battle.vfx.push({
-      type: 'impact',
-      skillId: 'pagap',
-      x: target.x,
-      y: target.y - 18,
-      color: '#FFBE43',
-      t: 0,
-      dur: 0.42
-    });
-    ctx.hit(hero, target, mult, { bonusMult: mentorBonus, crit: true });
-    ctx.label(target.x, target.y - 54, '파갑! 방어 -60%', '#FFBE43', false);
+    const targets = [target];
+    if (star >= balance.maxStar) {
+      targets.push(
+        ...alive
+          .filter((e) => e !== target && distance(e, target) <= effects.pagap.radius)
+          .sort((a, b) => distance(a, target) - distance(b, target))
+          .slice(0, effects.pagap.targets - 1)
+      );
+    }
+    for (const victim of targets) {
+      if (victim.dead) continue;
+      armorBreak(victim, now, balance.combat.armorDuration + (star >= balance.maxStar ? effects.pagap.extension : 0));
+      ctx.battle.vfx.push({
+        type: 'impact',
+        skillId: 'pagap',
+        x: victim.x,
+        y: victim.y - 18,
+        color: '#FFBE43',
+        t: 0,
+        dur: 0.42
+      });
+      ctx.hit(hero, victim, mult, { bonusMult: mentorBonus, crit: true });
+      ctx.label(victim.x, victim.y - 54, '파갑! 방어 -60%', '#FFBE43', false);
+    }
   } else if (ultId === 'chuhon') {
     const brokenList = alive.filter((e) => ctx.battle.isEnemyArmorBroken(e));
     const target = brokenList[0] ?? alive.slice().sort((a, b) => a.x - b.x)[0];
+    const baseHits = booksData.find((b) => b.id === ultId)?.hits ?? 3;
     const { comboTriggered: isCombo, totalHits: hits } = resolveChuhonNeedleCombo({
       appliedAt: target.armorBreakAppliedAt,
       firstHitAt: ctx.battle.battleTime,
       sameTarget: true,
       duration: target.armorBreakDur,
-      baseHits: booksData.find((b) => b.id === ultId)?.hits
+      baseHits,
+      extraHits: star === balance.maxStar ? effects.chuhon.maxStarExtra : effects.chuhon.extra
     });
     if (!isCombo) ctx.miss();
     ctx.onSfx('dart');
@@ -259,7 +280,8 @@ export function castUltimate(ctx: SkillContext, hero: RuntimeHero) {
       ctx.hit(hero, target, mult, {
         bonusMult: mentorBonus,
         crit: i === hits - 1,
-        secondary: isCombo && i === hits - 1,
+        secondary: i >= baseHits,
+        ignoreDefense: star === balance.maxStar && i === hits - 1,
         suppressWeak: i > 0
       });
     }
@@ -327,6 +349,8 @@ export function castUltimate(ctx: SkillContext, hero: RuntimeHero) {
           (demon ? effects.cheonma.externalHeal : 1)
       );
       if (guarded && h.hp < h.maxHp) enhanced = true;
+      if (star === balance.maxStar)
+        h.regen = { source: hero.id, next: Math.round((now + 1) * 1000) / 1000, remaining: effects.hoechun.ticks };
       h.hp = Math.min(h.maxHp, h.hp + heal);
       ctx.battle.vfx.push({ type: 'lotus', skillId: 'hoechun', x: h.x, y: h.y, color: '#65CE75', t: 0, dur: 0.58 });
       ctx.label(h.x, h.y - 32, `+${heal}`, '#65CE75', h === lowest);

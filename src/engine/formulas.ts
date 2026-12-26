@@ -43,12 +43,13 @@ export function resolveChuhonNeedleCombo(params: {
   firstHitAt: number;
   sameTarget: boolean;
   baseHits?: number;
+  extraHits?: number;
   duration?: number;
 }): NeedleComboResult {
   const baseHits = params.baseHits ?? 3;
   const active = params.sameTarget && isArmorBreakActive(params.appliedAt, params.firstHitAt, params.duration);
   return {
-    totalHits: active ? baseHits + 1 : baseHits,
+    totalHits: active ? baseHits + (params.extraHits ?? 1) : baseHits,
     comboTriggered: active,
     triggersSecondaryCombo: false
   };
@@ -70,20 +71,20 @@ export function settleOfflinePatrol(params: {
   silverFrac?: number;
   xpFrac?: number;
 }): PatrolSettlement {
-  const elapsedSec = Math.max(0, (params.nowMs - params.lastSettledAtMs) / 1000);
-  const clampedSeconds = Math.min(OFFLINE_CAP_SECONDS, elapsedSec);
-
-  const rawSilver = (clampedSeconds / 3600) * params.silverPerHour + (params.silverFrac ?? 0);
-  const rawXp = (clampedSeconds / 3600) * params.xpPerHour + (params.xpFrac ?? 0);
-
-  const silverGained = Math.floor(rawSilver);
-  const xpGained = Math.floor(rawXp);
-
+  // Work in integer milliseconds so many short checkpoints match one long settlement.
+  const hourMs = 3_600_000;
+  const elapsedMs = Math.max(0, Math.min(OFFLINE_CAP_SECONDS * 1000, params.nowMs - params.lastSettledAtMs));
+  function accrue(rate: number, carry = 0) {
+    const units = Math.round(carry * hourMs) + elapsedMs * rate;
+    return { amount: Math.floor(units / hourMs), carry: (units % hourMs) / hourMs };
+  }
+  const silver = accrue(params.silverPerHour, params.silverFrac);
+  const xp = accrue(params.xpPerHour, params.xpFrac);
   return {
-    silverGained,
-    xpGained,
-    nextSilverFrac: rawSilver - silverGained,
-    nextXpFrac: rawXp - xpGained,
-    clampedSeconds
+    silverGained: silver.amount,
+    xpGained: xp.amount,
+    nextSilverFrac: silver.carry,
+    nextXpFrac: xp.carry,
+    clampedSeconds: elapsedMs / 1000
   };
 }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { questList } from '../../store/quests';
 import { useGameStore } from '../../store/gameStore';
-import { combos, comboKeys } from '../../engine/combos';
+import { combos, comboKeys, comboSources } from '../../engine/combos';
 import books from '../../data/books.json';
 import { GameButton } from '../components/GameButton';
 import { GameIcon } from '../components/GameIcon';
@@ -70,7 +70,8 @@ export function GrowthLedger({
           {comboKeys.map((k) => {
             const c = combos[k];
             const equipped = (id: string) => s.books[id].holder >= 0;
-            const linked = equipped(c.target) && c.sources.some(equipped);
+            const sources = comboSources(k, s.books);
+            const linked = equipped(c.target) && sources.some(equipped);
             return (
               <section className="scard scard--col" key={k}>
                 <div className="scard-title">
@@ -79,10 +80,13 @@ export function GrowthLedger({
                   <span className="tag tag-gold">{s.codex[k]}회</span>
                 </div>
                 <div className="combo-books">
-                  {c.sources.map((id, i) => (
+                  {sources.map((id, i) => (
                     <span key={id}>
                       {i > 0 && ' 또는 '}
-                      <button onClick={() => openBook(id)}>{names.get(id)}</button>
+                      <button onClick={() => openBook(id)}>
+                        {names.get(id)}
+                        {!c.sources.includes(id) && ' 5성'}
+                      </button>
                     </span>
                   ))}
                   <span>→</span>

@@ -10,7 +10,7 @@ import { applyLoadout } from '../../store/inventory';
 import { practice, type BattleReport } from '../../engine/practice';
 import { soundManager } from '../../audio/soundManager';
 import type { BattleEngine } from '../../engine/battleEngine';
-import { comboTotal } from '../../engine/combos';
+import { comboTotal, comboKeys } from '../../engine/combos';
 import { GameButton } from '../components/GameButton';
 import { HeroPortrait } from '../components/HeroPortrait';
 import { ProgressBar } from '../components/ProgressBar';
@@ -63,7 +63,7 @@ export function SectScreen({ engine, showToast }: { engine: BattleEngine; showTo
         </div>
         <ProgressBar value={repaid} max={initialDebt} tone="debt" height={7} />
         <div className="scard-sub num">
-          누적 합공 {comboTotal(s.codex)}회 · 추가 침 {s.codex.needle} / 방패 관통 {s.codex.pierce}
+          누적 합공 {comboTotal(s.codex)}회 · 도감 {comboKeys.filter((key) => s.codex[key] > 0).length}/{comboKeys.length}종 발견
         </div>
       </div>
 
