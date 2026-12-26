@@ -1,7 +1,7 @@
 import { RECOMMEND_DISCIPLE } from './utils/recommend';
 import { useEffect, useRef, useState } from 'react';
 import booksData from '../data/books.json';
-import heroesData from '../data/heroes.json';
+import heroesData from '../engine/party';
 import balance from '../data/balance.json';
 import { guaranteeNew } from '../store/economy';
 import { useGameStore } from '../store/gameStore';

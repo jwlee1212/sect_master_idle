@@ -1,4 +1,4 @@
-import heroesData from '../data/heroes.json';
+import heroesData from './party';
 import booksData from '../data/books.json';
 import balance from '../data/balance.json';
 import type { BookState } from './types';

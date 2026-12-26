@@ -1,5 +1,5 @@
 export const RECOMMEND_DISCIPLE: Record<string, { heroId: number; tip: string }> = {
-  nahan: { heroId: 2, tip: '앞막이 진법에서 금강 보호막과 함께 사용' },
+  nahan: { heroId: 0, tip: '도윤의 호위 보호막으로 금강나한 발동' },
   doksa: { heroId: 3, tip: '내상을 쌓고 만천화우로 마무리' },
   flash: { heroId: 1, tip: '빠른 외공으로 우직한 노력 중첩' },
   hanbing: { heroId: 4, tip: '원거리에서 내상을 쌓아 천뢰일섬 보조' },
@@ -11,7 +11,7 @@ export const RECOMMEND_DISCIPLE: Record<string, { heroId: number; tip: string }>
   chilsung: { heroId: 3, tip: '독사장으로 내상을 걸고 연속 공격' },
   mancheon: { heroId: 4, tip: '한빙진기로 쌓은 내상을 한 번에 소모' },
   cheonroe: { heroId: 0, tip: '파갑권 뒤에 예약해 약화된 적을 집중 공격' },
-  samjae: { heroId: 0, tip: '장문인 장착 시 파갑 적 후열 관통 연계' },
+  samjae: { heroId: 0, tip: '도윤의 검격으로 파갑 적 후열 관통' },
   maehwa: { heroId: 1, tip: '유진의 연속 외공 중첩과 최고 궁합' },
   pagap: { heroId: 2, tip: '전열 백호가 적 방어를 가장 먼저 분쇄' },
   chuhon: { heroId: 3, tip: '소연 약점 간파 + 파갑 추가 침 극대화' },

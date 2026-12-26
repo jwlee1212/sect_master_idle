@@ -1,5 +1,5 @@
 import books from '../data/books.json';
-import heroes from '../data/heroes.json';
+import heroes from '../engine/party';
 import type { GameSave, Loadout } from '../engine/types';
 
 export function hasUlt(inventory: GameSave['books'], hero: number) {

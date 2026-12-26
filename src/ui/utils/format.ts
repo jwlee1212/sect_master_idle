@@ -1,6 +1,6 @@
 import { combos, comboKeys, comboSources } from '../../engine/combos';
 import booksData from '../../data/books.json';
-import heroesData from '../../data/heroes.json';
+import heroesData from '../../engine/party';
 import balance from '../../data/balance.json';
 import type { BookState } from '../../engine/types';
 

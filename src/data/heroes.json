@@ -1,18 +1,5 @@
 [
   {
-    "id": 0,
-    "name": "장문인",
-    "color": "#399672",
-    "hp": 600,
-    "atk": 50,
-    "def": 30,
-    "aspd": 1.0,
-    "range": 1.5,
-    "mpRate": 10.0,
-    "trait": "mentor_boost",
-    "traitName": "기초 교습"
-  },
-  {
     "id": 1,
     "name": "유진",
     "color": "#386CB8",
@@ -63,5 +50,18 @@
     "mpRate": 13.5,
     "trait": "innate_qi",
     "traitName": "천생내공"
+  },
+  {
+    "id": 5,
+    "name": "도윤",
+    "color": "#16867E",
+    "hp": 600,
+    "atk": 50,
+    "def": 30,
+    "aspd": 1.0,
+    "range": 1.5,
+    "mpRate": 10.0,
+    "trait": "escort",
+    "traitName": "표사의 호위"
   }
 ]

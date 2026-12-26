@@ -1,3 +1,4 @@
+import party from '../../engine/party';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { questList } from '../../store/quests';
@@ -71,7 +72,9 @@ export function GrowthLedger({
             const c = combos[k];
             const equipped = (id: string) => s.books[id].holder >= 0;
             const sources = comboSources(k, s.books);
-            const linked = equipped(c.target) && sources.some(equipped);
+            const escort = party.find(h => h.trait === 'escort');
+            const protectedByEscort = escort && (k === 'lotus' || (k === 'iron' && s.books.nahan.holder === escort.id));
+            const linked = equipped(c.target) && (sources.some(equipped) || protectedByEscort);
             return (
               <section className="scard scard--col" key={k}>
                 <div className="scard-title">
@@ -89,6 +92,7 @@ export function GrowthLedger({
                       </button>
                     </span>
                   ))}
+                  {escort && (k === 'iron' || k === 'lotus') && <span>또는 {escort.name}의 호위</span>}
                   <span>→</span>
                   <button onClick={() => openBook(c.target)}>{names.get(c.target)}</button>
                 </div>

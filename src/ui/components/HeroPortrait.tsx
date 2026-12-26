@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { BOOK_ICON, PORTRAIT_BG, PORTRAIT_POS } from './art';
+import party from '../../engine/party';
 import { GameIcon } from './GameIcon';
 
 export interface HeroPortraitProps {
@@ -27,8 +28,9 @@ export function HeroPortrait({
   comboTag = null,
   className = ''
 }: HeroPortraitProps) {
-  const pos = PORTRAIT_POS[heroId] ?? PORTRAIT_POS[0];
-  const bg = PORTRAIT_BG[heroId] ?? '#E4DED0';
+  const id = party[heroId].discipleId;
+  const pos = PORTRAIT_POS[id];
+  const bg = PORTRAIT_BG[id] ?? '#E4DED0';
   const style: CSSProperties = {
     '--tone': bg,
     '--slot': size === 'full' ? '100%' : `${size}px`
@@ -37,7 +39,11 @@ export function HeroPortrait({
   return (
     <span className={`portrait-box ${className}`.trim()} style={{ width: size === 'full' ? '100%' : `${size}px` }}>
       <span className={`frame ${frameRank}`} style={style}>
-        <span className="face" style={{ backgroundPosition: `${pos[0]} ${pos[1]}` }} />
+        {id === 5 ? (
+          <img className="face" src="./assets/sprites/doyun-face.png" alt="" style={{ backgroundImage: 'none' }} />
+        ) : (
+          <span className="face" style={{ backgroundPosition: `${pos[0]} ${pos[1]}` }} />
+        )}
         {name && !nameOutside && <span className="hero-nm">{name}</span>}
         {dead && <span className="hero-dead-tag">불능</span>}
       </span>

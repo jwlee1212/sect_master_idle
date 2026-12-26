@@ -1,5 +1,5 @@
 import { comboTotal } from '../../engine/combos';
-import heroes from '../../data/heroes.json';
+import heroes from '../../engine/party';
 import balance from '../../data/balance.json';
 import { useGameStore } from '../../store/gameStore';
 import { patrolRate } from '../../services/offlineService';

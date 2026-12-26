@@ -15,7 +15,6 @@ import { BottomNavigation } from './components/BottomNavigation';
 import { GameButton } from './components/GameButton';
 import { GameIcon } from './components/GameIcon';
 import { GameModal } from './components/GameModal';
-import { HeroPortrait } from './components/HeroPortrait';
 import { BookScreen } from './screens/BookScreen';
 import { TrainingScreen } from './screens/TrainingScreen';
 import { StageScreen } from './screens/StageScreen';
@@ -325,7 +324,7 @@ export function App() {
         {breakthroughModal && (
           <div className="breakthrough-card">
             <span className="breakthrough-seal">경지 돌파</span>
-            <HeroPortrait heroId={0} frameRank="ur" size={80} />
+            <GameIcon name="nav/sect" size={64} alt="청운문" />
             <div className="breakthrough-realm">삼류 → 이류 달성!</div>
             <div className="scard-sub">
               수련 상한이 <b>Lv.{balance.training.caps[1]}</b>까지 해금되었습니다.

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { masteryCost } from '../../store/economy';
 import { soundManager } from '../../audio/soundManager';
-import heroesData from '../../data/heroes.json';
+import heroesData from '../../engine/party';
 import balance from '../../data/balance.json';
 import booksData from '../../data/books.json';
 import { calcBookStarPowerDelta } from '../../engine/combatPower';

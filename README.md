@@ -1,6 +1,12 @@
-# 《장문인 키우기》 v0.5.0 · 무공 비급 20종과 청운문 첫걸음
+# 《장문인 키우기》 v0.6.0 M0 · 장문인의 지휘와 제자 5인
 
-`TypeScript + Vite + React + Zustand + PixiJS v8 + Vitest + Capacitor` 기반 세로형(9:16) 자동 전투 무협 수집 전략 RPG입니다. 1장 10개 관문과 5인 고정 파티(장문인·유진·백호·소연·아린), 무공 비급 수집·전수·합공 시스템을 지원합니다.
+`TypeScript + Vite + React + Zustand + PixiJS v8 + Vitest + Capacitor` 기반 세로형(9:16) 자동 전투 무협 수집 전략 RPG입니다. 1장 10개 관문과 제자 5인 편성(도윤·유진·백호·소연·아린), 무공 비급 수집·전수·합공 시스템을 지원합니다.
+
+장문인은 플레이어 본인입니다. 새 제자 도윤이 첫 번째 칸의 비급과 예약을 이어받고 매 무리 시작 시 4초간 최대 체력 10% 보호막을 얻습니다. 전용 도트는 `node scripts/doyun.mjs`로 생성합니다.
+
+## v0.6 개발 계획
+
+[v0.6 기획서](docs/GAME_DESIGN_v0.6.md) · [1인 개발 마일스톤](docs/MILESTONES_v0.6.md)
 
 ## 빠른 시작 (Mac / Windows)
 
@@ -8,7 +14,7 @@
 # 1. 의존성 설치
 npm ci
 
-# 2. 타입 체크, 회귀 테스트(136개), 배포 빌드
+# 2. 타입 체크, 회귀 테스트(140개), 배포 빌드
 npm run typecheck
 npm test
 npm run build

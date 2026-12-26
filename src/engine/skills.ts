@@ -1,6 +1,6 @@
 import { addWound, armorBreak, shield } from './effects';
 import { combos, comboSources, type ComboKind } from './combos';
-import heroesData from '../data/heroes.json';
+import heroesData from './party';
 import booksData from '../data/books.json';
 import balance, { effects } from '../data/balance.json';
 import { behind, distance } from './targeting';
@@ -17,7 +17,6 @@ export interface SkillContext extends Pick<BattleHooks, 'onSfx' | 'getBooks'> {
     | 'enemies'
     | 'vfx'
     | 'battleTime'
-    | 'mentorBuffTimer'
     | 'getBookMult'
     | 'computeHeroStats'
     | 'isEnemyArmorBroken'
@@ -37,9 +36,10 @@ export interface SkillContext extends Pick<BattleHooks, 'onSfx' | 'getBooks'> {
 function trigger(ctx: SkillContext, kind: ComboKind, hero: RuntimeHero) {
   const combo = combos[kind];
   const books = ctx.getBooks();
+  const escort = ctx.battle.heroes.find(h => heroesData[h.id].trait === 'escort' && h.shieldHp > 0 && !h.dead);
   const source = comboSources(kind, books)
     .map((id) => ctx.battle.heroes[books[id]?.holder])
-    .find((h) => h && !h.dead);
+    .find((h) => h && !h.dead) ?? (kind === 'lotus' ? escort : undefined);
   if (source && source !== hero) {
     ctx.battle.vfx.push({
       type: 'combo_link',
@@ -208,20 +208,12 @@ export function castUltimate(ctx: SkillContext, hero: RuntimeHero) {
   hero.mp = 0;
   hero.ultAnim = 0.48;
   hero.atkAnim = 0;
-  let mentorBonus = 1.0;
-  if (heroesData[hero.id].trait === 'mentor_boost') {
-    ctx.battle.mentorBuffTimer = balance.combat.mentorDuration;
-  } else if (ctx.battle.mentorBuffTimer > 0) {
-    mentorBonus = balance.combat.mentorBonus;
-    ctx.battle.mentorBuffTimer = 0;
-    ctx.label(hero.x, hero.y - 46, '기초 교습 +25%', '#8CF5D2', false);
-  }
-
+  let ultimateBonus = 1;
   const star = ctx.getBooks()[ultId]?.star ?? 1;
   const mult = ctx.battle.getBookMult(ultId);
   const now = ctx.battle.battleTime;
   if (st.eq.internal === 'cheongmyeong' && ultId !== 'hoechun')
-    mentorBonus *= 1 + ctx.battle.getBookMult('cheongmyeong');
+    ultimateBonus *= 1 + ctx.battle.getBookMult('cheongmyeong');
 
   if (ultId === 'pagap') {
     const target = alive.slice().sort((a, b) => b.def - a.def || a.x - b.x)[0];
@@ -247,7 +239,7 @@ export function castUltimate(ctx: SkillContext, hero: RuntimeHero) {
         t: 0,
         dur: 0.42
       });
-      ctx.hit(hero, victim, mult, { bonusMult: mentorBonus, crit: true });
+      ctx.hit(hero, victim, mult, { bonusMult: ultimateBonus, crit: true });
       ctx.label(victim.x, victim.y - 54, '파갑! 방어 -60%', '#FFBE43', false);
     }
   } else if (ultId === 'chuhon') {
@@ -278,7 +270,7 @@ export function castUltimate(ctx: SkillContext, hero: RuntimeHero) {
 
     for (let i = 0; i < hits; i++) {
       ctx.hit(hero, target, mult, {
-        bonusMult: mentorBonus,
+        bonusMult: ultimateBonus,
         crit: i === hits - 1,
         secondary: i >= baseHits,
         ignoreDefense: star === balance.maxStar && i === hits - 1,
@@ -292,7 +284,7 @@ export function castUltimate(ctx: SkillContext, hero: RuntimeHero) {
     const first = victims.find((v) => v.stacks)?.e;
     for (const { e, stacks } of victims) {
       if (e.dead) continue;
-      ctx.hit(hero, e, mult + effects.mancheon.perStack * stacks, { bonusMult: mentorBonus });
+      ctx.hit(hero, e, mult + effects.mancheon.perStack * stacks, { bonusMult: ultimateBonus });
       ctx.battle.vfx.push({
         type: 'dart',
         skillId: ultId,
@@ -319,7 +311,7 @@ export function castUltimate(ctx: SkillContext, hero: RuntimeHero) {
     const stacks = (e: RuntimeEnemy) => Number(ctx.battle.isEnemyArmorBroken(e)) + Number(e.wounds.length > 0);
     const target = alive.sort((a, b) => stacks(b) - stacks(a) || distance(a, hero) - distance(b, hero))[0];
     const count = stacks(target);
-    ctx.hit(hero, target, mult, { bonusMult: mentorBonus * (1 + effects.cheonroe.perType * count) });
+    ctx.hit(hero, target, mult, { bonusMult: ultimateBonus * (1 + effects.cheonroe.perType * count) });
     ctx.battle.vfx.push({
       type: 'impact',
       skillId: ultId,
@@ -344,7 +336,7 @@ export function castUltimate(ctx: SkillContext, hero: RuntimeHero) {
       const heal = Math.round(
         h.maxHp *
           ratio *
-          mentorBonus *
+          ultimateBonus *
           (guarded ? 1 + effects.hoechun.guardBonus : 1) *
           (demon ? effects.cheonma.externalHeal : 1)
       );

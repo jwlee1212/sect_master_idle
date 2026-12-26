@@ -1,6 +1,6 @@
 import { addWound, armorBreak, shield, tickWounds } from './effects';
 import { emptyCombos, comboTotal, type ComboKind } from './combos';
-import heroesData from '../data/heroes.json';
+import heroesData from './party';
 import booksData from '../data/books.json';
 import stagesData from '../data/stages.json';
 import balance, { effects } from '../data/balance.json';
@@ -151,7 +151,6 @@ export class BattleEngine {
   public waveIdx = 0;
   public patrolMode = false;
   public battleTime = 0;
-  public mentorBuffTimer = 0;
   public rallyCd = 0;
   public rallyTimer = 0;
   public rallyTarget: { x: number; y: number } | null = null;
@@ -282,7 +281,6 @@ export class BattleEngine {
     this.waveIdx = 0;
     this.patrolMode = patrol;
     this.battleTime = 0;
-    this.mentorBuffTimer = 0;
     this.rallyTarget = null;
     this.rallyTimer = 0;
     this.stageDmg = [0, 0, 0, 0, 0];
@@ -389,6 +387,11 @@ export class BattleEngine {
 
   private spawnWave() {
     this.enemies = spawnEnemies(this, () => this.uidSeq++);
+    for (const hero of this.heroes) {
+      if (hero.dead || heroesData[hero.id].trait !== 'escort') continue;
+      const { shield: ratio, duration } = balance.combat.escort;
+      shield(hero, ratio, this.battleTime + duration);
+    }
     if (this.waveIdx > 0) {
       this.heroes.forEach((h) => {
         if (!h.dead) {
@@ -599,7 +602,6 @@ export class BattleEngine {
     this.battleTime = Math.round((this.battleTime + dt) * 1000) / 1000;
     for (const hero of aliveH) if (hero.shieldUntil <= this.battleTime) hero.shieldHp = 0;
     if (Number.isInteger(this.battleTime)) this.applyAuras();
-    if (this.mentorBuffTimer > 0) this.mentorBuffTimer = Math.max(0, this.mentorBuffTimer - dt);
     if (this.rallyCd > 0) this.rallyCd = Math.max(0, this.rallyCd - dt);
     if (this.rallyTimer > 0) {
       this.rallyTimer = Math.max(0, this.rallyTimer - dt);

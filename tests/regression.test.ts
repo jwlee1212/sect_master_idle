@@ -19,8 +19,8 @@ function lastHit() {
     onDefeat: () => {}
   });
   engine.startStage(3);
-  const [master, , tank] = engine.heroes;
-  Object.assign(master, { atkCd: 0, x: tank.x, y: tank.y });
+  const [escort, , tank] = engine.heroes;
+  Object.assign(escort, { atkCd: 0, x: tank.x, y: tank.y });
   tank.mp = 100;
   const foe = engine.enemies[0];
   engine.enemies = [foe];

@@ -72,6 +72,9 @@ test('전장과 장경각', async ({ page }) => {
     frame.addEventListener('restore', () => frame.replaceWith(canvas), { once: true });
   });
   await expect(page.locator('.nav-tab')).toHaveCount(5);
+  await expect(page.locator('.top-hud .portrait-box')).toHaveCount(0);
+  await expect(page.locator('.hero-pod-name')).toHaveText(['도윤', '유진', '백호', '소연', '아린']);
+  await expect(page.locator('.hero-slot img[src$="doyun-face.png"]')).toBeVisible();
   await expect(page).toHaveScreenshot('battle.png');
   await page.locator('#battle-frame').dispatchEvent('restore');
   await page.locator('.res-chip--ticket').click();

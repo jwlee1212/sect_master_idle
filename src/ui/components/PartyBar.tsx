@@ -2,7 +2,7 @@ import { useGameStore } from '../../store/gameStore';
 import { soundManager } from '../../audio/soundManager';
 import type { BattleEngine } from '../../engine/battleEngine';
 import { comboTotal } from '../../engine/combos';
-import heroesData from '../../data/heroes.json';
+import heroesData from '../../engine/party';
 import { analyzeComboLinks, getHeroName } from '../utils/format';
 import { HeroPortrait } from './HeroPortrait';
 import { ProgressBar } from './ProgressBar';
@@ -21,7 +21,7 @@ export function PartyBar({ engine, showToast }: { engine: BattleEngine; showToas
     anyArmorBroken && '파갑',
     wounded && '내상',
     chain && books.maehwa.holder >= 0 && '연격',
-    guarded && '호신'
+    guarded && (books.nahan.holder >= 0 || !comboLinks.queuedComboReady) && '호신'
   ]
     .filter(Boolean)
     .join(' · ');

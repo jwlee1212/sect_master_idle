@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { canEnter, lastStage } from '../../store/progression';
 import stages from '../../data/stages.json';
-import heroes from '../../data/heroes.json';
+import heroes from '../../engine/party';
 import booksData from '../../data/books.json';
 import balance from '../../data/balance.json';
 import { useGameStore } from '../../store/gameStore';

@@ -4,7 +4,6 @@ import { soundManager } from '../../audio/soundManager';
 import { calcPartyPower } from '../../engine/combatPower';
 import balance from '../../data/balance.json';
 import { formatPower } from '../utils/format';
-import { HeroPortrait } from './HeroPortrait';
 import { ResourceChip } from './ResourceChip';
 import { ProgressBar } from './ProgressBar';
 import { GameIcon } from './GameIcon';
@@ -43,7 +42,6 @@ export function ResourceBar({ open, openGacha, reducedMotion, toggleReducedMotio
   return (
     <header className="top-hud">
       <button type="button" className="player-badge" onClick={open} aria-label="청운문 문파 정보 열기">
-        <HeroPortrait heroId={0} frameRank={realm > 0 ? 'ur' : 'sr'} size={42} className="player-avatar" />
         <div className="player-meta">
           <div className="player-title-row">
             <span className="player-sect-name ink-stroke">청운문</span>

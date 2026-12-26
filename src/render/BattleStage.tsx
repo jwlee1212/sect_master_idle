@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Application, Assets, Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js';
 import type { BattleEngine } from '../engine/battleEngine';
+import party from '../engine/party';
 import { useGameStore } from '../store/gameStore';
 
 interface BattleStageProps {
@@ -11,7 +12,7 @@ interface BattleStageProps {
 }
 
 const CELL = 256;
-const HERO_ROWS = 5;
+
 const COLS = 8;
 const FOOT_ANCHOR_Y = 240 / CELL;
 // 390px viewport visual presence: heroes ~60px screen height, regular enemies ~55px, bosses ~98-108px
@@ -36,8 +37,7 @@ const WORLD_ZOOM = 0.72; // Simulation coordinate space stays identical to v0.2.
  * cleanly in the open courtyard above floating bottom battle-controls without altering simulation math.
  */
 function getSafeCameraOffsetY(screenHeight: number): number {
-  if (screenHeight < 340) return -22;
-  if (screenHeight < 400) return -14;
+  if (screenHeight < 400) return Math.round((400 - screenHeight) * 0.22) - 4;
   return -4;
 }
 
@@ -96,10 +96,11 @@ export function BattleStage({ engine, onRally, onHudTick, reducedMotion = false 
             }
           }
         };
-        const [bgTex, heroSheet, enemySheet] = await Promise.all([
+        const [bgTex, heroSheet, enemySheet, escortSheet] = await Promise.all([
           Assets.load<Texture>('./assets/sprites/bamboo.png'),
           Assets.load<Texture>('./assets/sprites/heroes_v2.png'),
-          Assets.load<Texture>('./assets/sprites/enemies_v2.png')
+          Assets.load<Texture>('./assets/sprites/enemies_v2.png'),
+          Assets.load<Texture>('./assets/sprites/doyun.png')
         ]);
         // The local HUD fonts change the available height. Measure the arena once layout has settled.
         await document.fonts.ready;
@@ -112,7 +113,13 @@ export function BattleStage({ engine, onRally, onHudTick, reducedMotion = false 
         heroSheet.source.scaleMode = 'nearest';
         enemySheet.source.scaleMode = 'nearest';
 
-        const heroFrames = frames(heroSheet, HERO_ROWS);
+        escortSheet.source.scaleMode = 'nearest';
+        const heroFrames = party.map(({ discipleId }) =>
+          Array.from({ length: COLS }, (_, col) => new Texture({
+            source: discipleId === 5 ? escortSheet.source : heroSheet.source,
+            frame: new Rectangle(col * CELL, (discipleId === 5 ? 0 : discipleId) * CELL, CELL, CELL)
+          }))
+        );
         const enemyFrames = frames(enemySheet, 4);
 
         const bgSprite = new Sprite(bgTex);
@@ -147,7 +154,7 @@ export function BattleStage({ engine, onRally, onHudTick, reducedMotion = false 
         const floatLayer = new Container();
         worldLayer.addChild(floatLayer);
 
-        const heroNodes = [0, 1, 2, 3, 4].map((id) => {
+        const heroNodes = party.map(({ id }) => {
           const c = new Container();
           const shadow = new Graphics();
           shadow.ellipse(0, -1, 22, 7).fill({ color: 0x292334, alpha: 0.34 });
@@ -310,6 +317,7 @@ export function BattleStage({ engine, onRally, onHudTick, reducedMotion = false 
             node.c.zIndex = Math.round(h.y);
 
             const pct = Math.max(0, Math.min(1, h.hp / Math.max(1, h.maxHp)));
+            node.bar.y = party[i].trait === 'escort' ? -7 : 0;
             node.bar.clear();
             if (h.shieldHp > 0) node.bar.rect(-19, -80, 38 * Math.min(1, h.shieldHp / (h.maxHp * .15)), 3).fill(0x78e4ff);
             node.bar.rect(-20, -76, 40, 6).fill(0x292334);
