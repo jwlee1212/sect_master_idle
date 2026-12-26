@@ -61,8 +61,11 @@ cheongunmun/
 
 ## 3. AI 3종 역할 분담 및 협업 규칙
 
-### 3.1 Gemini — 기획 · 아트/UI 시안 · 멀티모달 검수 · 대용량 문맥 분석
+작업 폴더, 편집 범위, 통합 절차는 [AGENTS.md](AGENTS.md)를 우선한다.
+
+### 3.1 Antigravity (Gemini) — 기획 · 아트/UI 시안 · 멀티모달 검수 · 대용량 문맥 분석
 - **담당 업무**
+  - PixiJS 렌더링, CSS, 도트 리소스 및 시각 효과 구현.
   - 기획서 검토, 밸런스 검산, 스테이지·비급 데이터 테이블 초안 작성.
   - 도트 캐릭터·배경·아이콘·화면 UI 시안 생성 및 시각적 일관성 검수.
   - 실제 실행 화면 스크린샷을 보고 UI 겹침·가독성·톤앤매너 이탈 점검.
@@ -72,13 +75,13 @@ cheongunmun/
 
 ### 3.2 GPT (ChatGPT / Codex) — 코어 코딩 · 테스트 작성 · 빌드 디버깅
 - **담당 업무**
-  - `src/engine/`, `src/store/`, `src/render/`, `src/ui/` TypeScript 구현 및 리팩터링.
+  - `src/engine/`, `src/store/`, `src/services/`, `src/ui/` TypeScript 구현 및 리팩터링.
   - `tests/` Vitest 단위 테스트 작성 및 엣지 케이스 검증.
   - Vite 빌드 오류, TypeScript 타입 에러, Capacitor iOS/Android 네이티브 설정 트러블슈팅.
 - **바이브 코딩 프롬프트 규칙**
   - **1 프롬프트 = 1 모듈(또는 1 기능)**: 전투 로직 수정과 UI 레이아웃 수정을 한 번에 섞어 요청하지 않는다.
   - 요청 끝에는 항상 완료 조건을 붙인다: `"수정 후 npx tsc --noEmit 과 npm test 가 모두 통과하도록 검증하고, 변경된 파일 목록과 요약만 보고해줘."`
-  - 데이터 구조 변경 시 `src/data/` JSON 스키마와 `src/store/saveSchema.ts`를 함께 갱신하게 지시한다.
+  - 데이터 구조 변경 시 `src/data/` JSON 스키마와 `src/services/saveService.ts`를 함께 갱신하게 지시한다.
 
 ### 3.3 ElevenLabs — 효과음(SFX) · BGM · 짧은 기합 보이스
 - **담당 업무**

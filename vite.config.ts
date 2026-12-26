@@ -1,8 +1,11 @@
+import { portOffset } from './workspace';
 import { existsSync, readdirSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
+  server: { port: 5173 + portOffset, strictPort: true },
+  preview: { port: 4173 + portOffset, strictPort: true },
   define: {
     'import.meta.env.VITE_AUDIO_FILES': JSON.stringify(
       ['sfx', 'bgm'].flatMap(group => {
