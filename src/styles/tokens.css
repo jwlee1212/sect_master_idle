@@ -1,0 +1,107 @@
+/* =========================================================
+ * 《장문인 키우기》 UI Design System v2 — Design Tokens
+ * 4px Grid · Wuxia Pixel Craft · Mobile 9:16 (390x844)
+ * ========================================================= */
+:root {
+  /* Core Palette (v0.3 Art Direction) */
+  --ink: #292334;
+  --ink-soft: #433A50;
+  --teal-deep: #0F2B28;
+  --teal-dark: #153E3B;
+  --jade: #287B67;
+  --jade-light: #54B99A;
+  --jade-shadow: #1A5448;
+
+  --wood-dark: #55372D;
+  --wood: #96613D;
+  --wood-light: #C78B52;
+
+  --hanji: #F6E4B6;
+  --hanji-light: #FFF3D1;
+  --hanji-dim: #E7D29F;
+
+  --gold-shadow: #BE7625;
+  --gold: #FFBE43;
+  --gold-hi: #FFE896;
+
+  --vermilion: #D94B3D;
+  --vermilion-dark: #9B2C24;
+  --vermilion-hi: #FF7B6B;
+
+  --hp-green: #65CE75;
+  --hp-dark: #358F49;
+  --mp-blue: #55BFFF;
+  --mp-dark: #287EB8;
+  --rare-purple: #AB73EB;
+  --rare-purple-dark: #6D3EA8;
+
+  /* Legacy aliases kept for full backwards compatibility */
+  --pine: var(--jade);
+  --pine-dark: var(--teal-dark);
+  --pine-deep: var(--teal-deep);
+  --rice: var(--hanji-light);
+  --rice-dim: var(--hanji-dim);
+  --seal: var(--vermilion);
+  --muted: #5C554C;
+
+  /* Typography */
+  --font-title: 'Jua', 'Galmuri11', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
+  --font-ui: 'Galmuri11', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-num: 'Galmuri11', 'Jua', ui-monospace, monospace;
+
+  /* Font Scale */
+  --fs-2xs: 10px;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 18px;
+  --fs-2xl: 21px;
+
+  /* 4px Spacing Scale */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+
+  /* Border & Elevation */
+  --border-px: 2px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --shadow-btn: 0 3px 0 var(--ink);
+  --shadow-card: 0 3px 0 rgba(41, 35, 52, 0.42);
+  --shadow-float: 0 6px 16px rgba(15, 25, 24, 0.5);
+
+  /* Touch & Sizing */
+  --touch-min: 44px;
+  --btn-h-sm: 34px;
+  --btn-h-md: 42px;
+  --btn-h-lg: 48px;
+
+  /* Z-Index Layers */
+  --z-battle: 1;
+  --z-hud: 12;
+  --z-banner: 18;
+  --z-dock: 22;
+  --z-drawer: 28;
+  --z-gacha: 36;
+  --z-modal: 44;
+  --z-toast: 52;
+
+  /* Interaction Durations */
+  --dur-press: 75ms;
+  --dur-release: 130ms;
+  --dur-nav: 160ms;
+  --dur-drawer: 210ms;
+  --dur-modal: 200ms;
+  --dur-count: 340ms;
+  --dur-upgrade: 380ms;
+
+  /* Safe Area */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}

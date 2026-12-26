@@ -4,6 +4,11 @@ import { BattleStage } from '../../render/BattleStage';
 import { useGameStore } from '../../store/gameStore';
 import { soundManager } from '../../audio/soundManager';
 import stagesData from '../../data/stages.json';
+import balance from '../../data/balance.json';
+
+import { GameButton } from '../components/GameButton';
+import { GameIcon } from '../components/GameIcon';
+import { ProgressBar } from '../components/ProgressBar';
 import type { TabKey, Defeat } from '../App';
 
 interface Props {
@@ -15,7 +20,9 @@ interface Props {
   showToast: (message: string) => void;
   toggleTab: (tab: Exclude<TabKey, null>) => void;
   openGacha: () => void;
+  reducedMotion: boolean;
 }
+
 export function BattleScreen({
   engine,
   onHudTick,
@@ -24,9 +31,24 @@ export function BattleScreen({
   clearDefeat,
   showToast,
   toggleTab,
-  openGacha
+  openGacha,
+  reducedMotion
 }: Props) {
-  const store = useGameStore();
+  const formation = useGameStore((s) => s.formation);
+  const toggleFormation = useGameStore((s) => s.toggleFormation);
+  const stageState = useGameStore((s) => s.stage);
+  const toggleAutoChallenge = useGameStore((s) => s.toggleAutoChallenge);
+  const setCurrentStage = useGameStore((s) => s.setCurrentStage);
+  const tickets = useGameStore((s) => s.resources.tickets);
+  const speed = useGameStore((s) => s.speed);
+  const toggleSpeed = useGameStore((s) => s.toggleSpeed);
+  const autoUlt = useGameStore((s) => s.autoUlt);
+  const toggleAutoUlt = useGameStore((s) => s.toggleAutoUlt);
+  const repeat = useGameStore((s) => s.repeat);
+  const toggleRepeat = useGameStore((s) => s.toggleRepeat);
+  const realm = useGameStore((s) => s.realm);
+  const train = useGameStore((s) => s.train);
+
   const onRally = useCallback(
     (ok: boolean) => {
       soundManager.play('ui');
@@ -36,88 +58,128 @@ export function BattleScreen({
   );
 
   const curStage = stagesData.find((s) => s.id === engine.stageId) ?? stagesData[0];
-  const hasBoss = engine.enemies.some((e) => !e.dead && e.boss);
+  const boss = engine.enemies.find((e) => !e.dead && e.boss) ?? null;
+  const canBreakthrough = realm === 0 && train.sword + train.hp + train.qi >= balance.training.breakthrough;
 
   return (
     <section className="battle-wrap">
-      <BattleStage engine={engine} onRally={onRally} onHudTick={onHudTick} />
+      <BattleStage engine={engine} onRally={onRally} onHudTick={onHudTick} reducedMotion={reducedMotion} />
 
       <div className="stage-hud">
-        <button
-          type="button"
-          className="formation-tag"
-          onClick={() => {
-            soundManager.play('ui');
-            store.toggleFormation();
-            engine.repositionFormation();
-            showToast(`진법: ${useGameStore.getState().formation === 'front' ? '앞막이' : '산개'}`);
-          }}
-        >
-          <div>
-            진법 <span>{store.formation === 'front' ? '앞막이' : '산개'}</span>
-          </div>
-          <div className="num">
-            합공 <span>{engine.combos.needle + engine.combos.pierce}회</span>
-          </div>
-        </button>
+        {/* Left Quick Rail */}
+        <div className="quick-col">
+          <GameButton
+            variant="wooden"
+            size="sm"
+            className="quick-btn"
+            onClick={() => {
+              soundManager.play('ui');
+              toggleFormation();
+              engine.repositionFormation();
+              showToast(`진법 전환 · ${useGameStore.getState().formation === 'front' ? '앞막이' : '산개'}`);
+            }}
+          >
+            <GameIcon name="shield" size={18} />
+            <span>진법</span>
+            <span className="quick-sub">{formation === 'front' ? '앞막이' : '산개'}</span>
+          </GameButton>
 
-        <div className="wuxia-plaque" onClick={() => toggleTab('stages')}>
-          <div className="plaque-top">
-            <img className="ico" src="./assets/ui/icons/flag.png" alt="" />
-            <span>
-              {curStage.code} {curStage.name}
-              {engine.patrolMode ? ' · 순찰' : ''}
-            </span>
-          </div>
-          <div className="plaque-bar">
-            <span
-              className="meter stage"
-              style={{ '--value': `${((engine.waveIdx + 1) / engine.waveCount) * 100}%` } as React.CSSProperties}
-            >
-              <span />
-            </span>
-            <small className="num">
-              {engine.waveIdx + 1}/{engine.waveCount}
-            </small>
-          </div>
-          <div className="plaque-sub">
-            <button
-              type="button"
-              className={`auto-pill ${store.stage.autoChallenge ? 'on' : ''}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                soundManager.play('ui');
-                store.toggleAutoChallenge();
-              }}
-            >
-              자동 도전 {store.stage.autoChallenge ? 'ON' : 'OFF'}
-            </button>
-            {hasBoss && curStage.timeLimit > 0 && (
-              <span className="timer-pill num">{Math.max(0, curStage.timeLimit - engine.battleTime).toFixed(1)}초</span>
-            )}
-          </div>
+          <GameButton
+            variant="wooden"
+            size="sm"
+            className="quick-btn"
+            onClick={() => toggleTab('sect')}
+          >
+            <GameIcon name="swords" size={18} />
+            <span>연무장</span>
+            <span className="quick-sub num">합공 {engine.combos.needle + engine.combos.pierce}</span>
+          </GameButton>
         </div>
 
-        <div className="quick-rail">
-          <button type="button" className="btn paper" onClick={() => toggleTab('ledger')}>
-            <img className="ico" src="./assets/ui/icons/chest.png" alt="" />
-            장부
-          </button>
-          <button
-            type="button"
-            className={`btn paper ${store.resources.tickets > 0 ? 'notify' : ''}`}
+        {/* Center Wuxia Stage Plaque + Boss HP Bar */}
+        <div className="stage-center">
+          <div
+            className={`wuxia-plaque ${boss ? 'boss-active' : ''}`}
+            onClick={() => toggleTab('stages')}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') toggleTab('stages');
+            }}
+          >
+            <div className="plaque-top">
+              <GameIcon name="flag" size={15} />
+              <span>
+                {curStage.code} {curStage.name}
+              </span>
+              {boss && <span className="boss-seal">두목</span>}
+            </div>
+            <div className="plaque-bar">
+              <ProgressBar value={engine.waveIdx + 1} max={engine.waveCount} tone="stage" height={7} />
+              <small className="num">
+                {engine.waveIdx + 1}/{engine.waveCount}
+              </small>
+            </div>
+            <div className="plaque-sub">
+              <button
+                type="button"
+                className={`auto-pill ${stageState.autoChallenge ? 'on' : ''}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  soundManager.play('ui');
+                  toggleAutoChallenge();
+                }}
+              >
+                자동 도전 {stageState.autoChallenge ? 'ON' : 'OFF'}
+              </button>
+              {engine.patrolMode && <span className="auto-pill">순찰</span>}
+              {boss && curStage.timeLimit > 0 && (
+                <span className="timer-pill num">
+                  {Math.max(0, curStage.timeLimit - engine.battleTime).toFixed(1)}초
+                </span>
+              )}
+            </div>
+          </div>
+
+          {boss && (
+            <div className="boss-hp-card">
+              <div className="boss-hp-head">
+                <span>{boss.name}</span>
+                <span className="num">
+                  {boss.hp.toLocaleString()} / {boss.maxHp.toLocaleString()}
+                </span>
+              </div>
+              <ProgressBar value={boss.hp} max={boss.maxHp} tone="boss" height={8} />
+            </div>
+          )}
+        </div>
+
+        {/* Right Quick Rail */}
+        <div className="quick-col">
+          <GameButton
+            variant="special"
+            size="sm"
+            className="quick-btn"
+            notify={tickets}
             onClick={() => {
               soundManager.play('ui');
               openGacha();
             }}
           >
-            <img className="ico" src="./assets/ui/icons/book.png" alt="" />
-            뽑기
-          </button>
+            <GameIcon name="book" size={18} />
+            <span>뽑기</span>
+            <span className="quick-sub num">{tickets}장</span>
+          </GameButton>
+
+          <GameButton variant="wooden" size="sm" className="quick-btn" onClick={() => toggleTab('ledger')}>
+            <GameIcon name="chest" size={18} />
+            <span>장부</span>
+            <span className="quick-sub">순찰</span>
+          </GameButton>
         </div>
       </div>
 
-      {banner && <div className="banner">{banner}</div>}
+      {banner && <div className="banner ink-stroke">{banner}</div>}
 
       {defeat && (
         <div className="defeat-bar">
@@ -125,53 +187,71 @@ export function BattleScreen({
             <b>{defeat.title}</b>
             <span>{defeat.tip}</span>
           </div>
-          <button
-            type="button"
-            className="btn gold"
+          <GameButton
+            variant="vermilion"
+            size="sm"
             onClick={() => {
               clearDefeat();
               const nextId = defeat.id;
-              store.setCurrentStage(nextId);
+              setCurrentStage(nextId);
               engine.startStage(nextId, false);
             }}
           >
             다시 도전
-          </button>
+          </GameButton>
         </div>
       )}
 
+      {/* Floating Bottom Controls */}
       <div className="battle-controls">
-        <button type="button" className="btn gold" onClick={() => toggleTab('train')}>
-          <img
-            className="ico"
-            src="./assets/ui/icons/sword.png"
-            alt=""
-            style={{ '--size': '18px' } as React.CSSProperties}
-          />
-          함께 수련
-        </button>
+        <div className="ctrl-left">
+          <GameButton
+            variant="gold"
+            recommended={canBreakthrough}
+            notify={canBreakthrough}
+            onClick={() => toggleTab('train')}
+          >
+            <GameIcon name="sword" size={18} />
+            함께 수련
+          </GameButton>
+        </div>
         <div className="ctrl-right">
-          <button
-            type="button"
-            className="btn paper num"
+          <GameButton
+            variant="paper"
+            size="sm"
+            className="num"
             onClick={() => {
               soundManager.play('ui');
-              store.toggleSpeed();
+              toggleSpeed();
             }}
           >
-            ×{store.speed}
-          </button>
-          <button
-            type="button"
-            className="btn"
-            aria-pressed={store.autoUlt}
+            ×{speed}
+          </GameButton>
+          <GameButton
+            variant="paper"
+            size="sm"
+            selected={repeat}
+            aria-pressed={repeat}
             onClick={() => {
               soundManager.play('ui');
-              store.toggleAutoUlt();
+              toggleRepeat();
+              showToast(`절기 반복 ${!repeat ? 'ON' : 'OFF'}`);
             }}
           >
-            {store.autoUlt ? '절기 자동' : '절기 수동'}
-          </button>
+            반복
+          </GameButton>
+          <GameButton
+            variant="jade"
+            size="sm"
+            selected={autoUlt}
+            aria-pressed={autoUlt}
+            onClick={() => {
+              soundManager.play('ui');
+              toggleAutoUlt();
+            }}
+          >
+            {autoUlt ? '절기 자동' : '절기 수동'}
+          </GameButton>
         </div>
       </div>
     </section>

@@ -1,132 +1,177 @@
-import { canEnter } from '../../store/progression';
-import stages from '../../data/stages.json';
 import { useState } from 'react';
+import { canEnter, lastStage } from '../../store/progression';
+import stages from '../../data/stages.json';
 import heroes from '../../data/heroes.json';
 import balance from '../../data/balance.json';
 import { useGameStore } from '../../store/gameStore';
 import { applyLoadout } from '../../store/inventory';
-import { lastStage } from '../../store/progression';
 import { practice, type BattleReport } from '../../engine/practice';
-import { ResultRow } from './LedgerScreen';
+import { soundManager } from '../../audio/soundManager';
 import type { BattleEngine } from '../../engine/battleEngine';
+import { GameButton } from '../components/GameButton';
+import { ProgressBar } from '../components/ProgressBar';
 
 function order(queue: number[]) {
   return queue.map((id) => heroes[id].name).join(' → ') || '예약 없음';
 }
+
 export function SectScreen({ engine, showToast }: { engine: BattleEngine; showToast: (msg: string) => void }) {
   const s = useGameStore();
   const [trialStage, setTrialStage] = useState(engine.stageId);
   const [results, setResults] = useState<BattleReport[]>([]);
   const [confirmSlot, setConfirmSlot] = useState<number | null>(null);
+
+  const initialDebt = balance.initial.debt;
+  const repaid = Math.max(0, initialDebt - s.resources.debt);
+
   function compare() {
-    const results: BattleReport[] = [];
+    soundManager.play('ui');
+    const out: BattleReport[] = [];
     for (const p of s.presets) {
       const plan = p && applyLoadout(s.books, p);
       if (!plan) return;
-      results.push(practice({ ...plan, train: s.train }, trialStage));
+      out.push(practice({ ...plan, train: s.train }, trialStage));
     }
-    setResults(results);
+    setResults(out);
   }
+
+  const maxCompareDmg = Math.max(1, ...results.map((r) => r.damage));
+
   return (
     <>
-      <div className="row-item selected">
-        <div className="row-col">
-          <div className="row-title">
-            청운문 · {s.stage.maxCleared === lastStage ? '무명 문파' : '폐문 직전'} · 빚{' '}
-            {s.resources.debt.toLocaleString()}냥
-          </div>
-          <div className="row-sub">
-            누적 합공 · 추가 침 {s.codex.needle}회 / 관통 {s.codex.pierce}회
-          </div>
+      <div className="scard scard--accent scard--col">
+        <div className="scard-title">
+          <span>청운문 현판</span>
+          <span className="tag tag-gold">{s.stage.maxCleared === lastStage ? '무명 문파' : '폐문 직전'}</span>
+          <span className="tag">{s.realm === 0 ? '삼류 경지' : '이류 경지'}</span>
+        </div>
+        <div className="scard-sub num">
+          남은 빚 {s.resources.debt.toLocaleString()}냥 (상환 {repaid.toLocaleString()} /{' '}
+          {initialDebt.toLocaleString()}냥)
+        </div>
+        <ProgressBar value={repaid} max={initialDebt} tone="debt" height={7} />
+        <div className="scard-sub num">
+          누적 합공 · 추가 침 {s.codex.needle}회 / 방패 관통 {s.codex.pierce}회
         </div>
       </div>
-      <div className="row-item">
-        <div className="row-col">
-          <div className="row-title">현재 진법 · {s.formation === 'front' ? '앞막이' : '산개'}</div>
-          <div className="row-sub">
-            {s.formation === 'front' ? '백호가 적의 공격을 유도합니다.' : '사방의 적을 흩어져 상대합니다.'}
+
+      <div className="scard">
+        <div className="scard-col">
+          <div className="scard-title">
+            진법 · <span className="tag">{s.formation === 'front' ? '앞막이' : '산개'}</span>
+          </div>
+          <div className="scard-sub">
+            {s.formation === 'front' ? '백호가 전열에서 적의 공격을 유도합니다.' : '사방의 적을 흩어져 상대합니다.'}
           </div>
         </div>
-        <button
-          className="btn"
+        <GameButton
+          variant="jade"
+          size="sm"
           onClick={() => {
+            soundManager.play('ui');
             s.toggleFormation();
             engine.repositionFormation();
           }}
         >
           전환
-        </button>
+        </GameButton>
       </div>
-      <div className="row-item">
-        <div className="row-col">
-          <div className="row-title">절기 순서 · {order(s.queue)}</div>
-          <div className="row-sub">전투 화면에서 초상화를 눌러 예약하거나 해제합니다.</div>
+
+      <div className="scard">
+        <div className="scard-col">
+          <div className="scard-title">절기 순서 · {order(s.queue)}</div>
+          <div className="scard-sub">전투 화면 하단 초상화를 눌러 예약하거나 해제합니다.</div>
         </div>
-        <button className="btn" aria-pressed={s.repeat} onClick={s.toggleRepeat}>
+        <GameButton
+          variant="paper"
+          size="sm"
+          selected={s.repeat}
+          aria-pressed={s.repeat}
+          onClick={() => {
+            soundManager.play('ui');
+            s.toggleRepeat();
+          }}
+        >
           반복 {s.repeat ? 'ON' : 'OFF'}
-        </button>
+        </GameButton>
       </div>
+
       {s.presets.map((p, i) => (
-        <div key={i} className="row-item">
-          <div className="row-col">
-            <div className="row-title">
-              편성 {i + 1}{' '}
+        <div key={i} className="scard">
+          <div className="scard-col">
+            <div className="scard-title">
+              <span>편성 {i + 1}</span>
               {p && (
                 <span className="tag">
                   {p.formation === 'front' ? '앞막이' : '산개'} · {p.repeat ? '반복' : '1회'}
                 </span>
               )}
             </div>
-            <div className="row-sub">{p ? order(p.queue) : '현재 진법과 비급, 절기 순서를 저장하세요.'}</div>
+            <div className="scard-sub">{p ? order(p.queue) : '현재 진법·비급·절기 순서를 저장하세요.'}</div>
           </div>
-          <button
-            className="btn paper"
-            onClick={() => {
-              if (p && confirmSlot !== i) {
-                setConfirmSlot(i);
-                return;
-              }
-              s.savePreset(i);
-              setResults([]);
-              setConfirmSlot(null);
-              showToast('편성 ' + (i + 1) + ' 저장 완료');
-            }}
-          >
-            {confirmSlot === i ? '덮어쓰기' : '저장'}
-          </button>
-          <button
-            className="btn"
-            disabled={!p}
-            onClick={() => {
-              if (s.loadPreset(i)) {
+          <div style={{ display: 'flex', gap: 5 }}>
+            <GameButton
+              variant="paper"
+              size="sm"
+              onClick={() => {
+                soundManager.play('ui');
+                if (p && confirmSlot !== i) {
+                  setConfirmSlot(i);
+                  return;
+                }
+                s.savePreset(i);
+                setResults([]);
                 setConfirmSlot(null);
-                engine.repositionFormation();
-                showToast('편성 ' + (i + 1) + ' 적용 완료');
-              }
-            }}
-          >
-            적용
-          </button>
+                showToast('편성 ' + (i + 1) + ' 저장 완료');
+              }}
+            >
+              {confirmSlot === i ? '덮어쓰기' : '저장'}
+            </GameButton>
+            <GameButton
+              variant="jade"
+              size="sm"
+              disabled={!p}
+              onClick={() => {
+                soundManager.play('ui');
+                if (s.loadPreset(i)) {
+                  setConfirmSlot(null);
+                  engine.repositionFormation();
+                  showToast('편성 ' + (i + 1) + ' 적용 완료');
+                }
+              }}
+            >
+              적용
+            </GameButton>
+          </div>
         </div>
       ))}
-      <div className="row-item selected">
-        <div className="row-col">
-          <div className="row-title">연무장 · 1-{trialStage} 모의전</div>
-          <div className="row-sub">
-            두 편성을 같은 조건에서 {balance.practiceSeconds}초간 비교합니다. 재화와 전적은 그대로 유지됩니다.
+
+      <div className="scard scard--accent">
+        <div className="scard-col">
+          <div className="scard-title">연무장 · 1-{trialStage} 모의전</div>
+          <div className="scard-sub">
+            편성 1과 편성 2를 같은 조건에서 {balance.practiceSeconds}초 비교합니다. 재화와 전적은 유지됩니다.
           </div>
         </div>
-        <button className="btn gold" disabled={s.presets.includes(null)} onClick={compare}>
+        <GameButton variant="gold" size="sm" disabled={s.presets.includes(null)} onClick={compare}>
           비교
-        </button>
+        </GameButton>
       </div>
-      <div className="row-item">
-        <label className="row-title" htmlFor="trial">
+
+      <div className="scard">
+        <label className="scard-title" htmlFor="trial">
           연습 관문
         </label>
         <select
           id="trial"
           value={trialStage}
+          style={{
+            padding: '5px 8px',
+            borderRadius: 6,
+            border: '2px solid #292334',
+            background: '#FFF3D1',
+            fontWeight: 700
+          }}
           onChange={(e) => {
             setTrialStage(Number(e.target.value));
             setResults([]);
@@ -141,9 +186,36 @@ export function SectScreen({ engine, showToast }: { engine: BattleEngine; showTo
             ))}
         </select>
       </div>
-      {results.map((r, i) => (
-        <ResultRow key={i} result={r} label={'편성 ' + (i + 1)} />
-      ))}
+
+      {results.length === 2 && (
+        <div className="compare-grid">
+          {results.map((r, i) => {
+            const other = results[1 - i];
+            const isWinner = r.damage >= other.damage;
+            return (
+              <div key={i} className={`compare-col ${isWinner ? 'winner' : ''}`.trim()}>
+                <div className="scard-title" style={{ justifyContent: 'space-between' }}>
+                  <span>편성 {i + 1}</span>
+                  <span className={`tag ${r.outcome === '승리' ? 'tag-r' : 'tag-n'}`}>{r.outcome}</span>
+                </div>
+                <div className="num" style={{ fontSize: 13, fontWeight: 700 }}>
+                  총 피해 {r.damage.toLocaleString()}
+                </div>
+                <ProgressBar value={r.damage} max={maxCompareDmg} tone={isWinner ? 'stage' : 'xp'} height={7} />
+                <div className="scard-sub num">
+                  시간 {r.time.toFixed(1)}초 · 생존 {r.alive}명
+                </div>
+                <div className="scard-sub num">
+                  첫 타격 {r.firstHit?.toFixed(2) ?? '—'}초
+                </div>
+                <div className="scard-sub num">
+                  합공 침 {r.needle} / 관통 {r.pierce}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </>
   );
 }

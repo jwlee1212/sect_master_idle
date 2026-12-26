@@ -25,6 +25,8 @@ export interface RuntimeHero {
   shieldHp: number;
   hitFlash: number;
   atkAnim: number;
+  atkTotal: number;
+  ultAnim: number;
   walkPhase: number;
   facing: number;
   dead: boolean;
@@ -65,7 +67,7 @@ export interface RuntimeEnemy {
 }
 
 export interface VfxItem {
-  type: 'slash' | 'dart' | 'impact' | 'lotus' | 'slam' | 'coin';
+  type: 'slash' | 'dart' | 'impact' | 'lotus' | 'slam' | 'coin' | 'combo_link' | 'death_puff';
   x: number;
   y: number;
   tx?: number;
@@ -74,6 +76,7 @@ export interface VfxItem {
   color: string;
   t: number;
   dur: number;
+  skillId?: string;
 }
 
 export interface FloatItem {
@@ -271,6 +274,8 @@ export class BattleEngine {
         shieldHp: 0,
         hitFlash: 0,
         atkAnim: 0,
+        atkTotal: 0.24,
+        ultAnim: 0,
         walkPhase: 0,
         facing: 1,
         dead: false
@@ -354,7 +359,8 @@ export class BattleEngine {
       target.hp = 0;
       target.dead = true;
       this.hooks.onKillSilver(balance.killSilver);
-      this.vfx.push({ type: 'coin', x: target.x, y: target.y - 14, color: '#FFCB66', t: 0, dur: 0.55 });
+      this.vfx.push({ type: 'death_puff', x: target.x, y: target.y - 14, color: '#FFF3D1', t: 0, dur: 0.36 });
+      this.vfx.push({ type: 'coin', x: target.x, y: target.y - 14, color: '#FFBE43', t: 0, dur: 0.65 });
     }
   }
 
@@ -485,6 +491,7 @@ export class BattleEngine {
       }
       if (h.hitFlash > 0) h.hitFlash = Math.max(0, h.hitFlash - dt);
       if (h.atkAnim > 0) h.atkAnim = Math.max(0, h.atkAnim - dt);
+      if (h.ultAnim > 0) h.ultAnim = Math.max(0, h.ultAnim - dt);
       if (h.yuunBuff > 0) h.yuunBuff = Math.max(0, h.yuunBuff - dt);
       if (st.eq.ultimate) h.mp = Math.min(100, h.mp + st.mpRate * dt);
 
@@ -526,7 +533,8 @@ export class BattleEngine {
           h.atkCd = 0.65 / st.aspd;
         } else if (h.atkCd <= 0) {
           h.atkCd = 1.0 / st.aspd;
-          h.atkAnim = 0.18;
+          h.atkAnim = 0.22;
+          h.atkTotal = 0.22;
           this.vfx.push({
             type: h.id >= 3 ? 'dart' : 'slash',
             x: h.x + 12 * h.facing,
