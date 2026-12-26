@@ -20,6 +20,7 @@ export interface SkillContext extends Pick<BattleHooks, 'onSfx' | 'getBooks'> {
     | 'getBookMult'
     | 'computeHeroStats'
     | 'isEnemyArmorBroken'
+    | 'nextVfxId'
   >;
   combo: BattleHooks['onCombo'];
   hit: (
@@ -208,6 +209,17 @@ export function castUltimate(ctx: SkillContext, hero: RuntimeHero) {
   hero.mp = 0;
   hero.ultAnim = 0.48;
   hero.atkAnim = 0;
+  ctx.battle.vfx.push({
+    id: ctx.battle.nextVfxId(),
+    type: 'ult_stamp',
+    skillId: ultId,
+    label: booksData.find((b) => b.id === ultId)?.name ?? ultId,
+    x: hero.x,
+    y: hero.y - 58,
+    color: heroesData[hero.id]?.color ?? '#FFBE43',
+    t: 0,
+    dur: 0.4
+  });
   let ultimateBonus = 1;
   const star = ctx.getBooks()[ultId]?.star ?? 1;
   const mult = ctx.battle.getBookMult(ultId);

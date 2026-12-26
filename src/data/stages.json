@@ -3,6 +3,12 @@
     "id": 1,
     "code": "1-1",
     "name": "대나무 숲길",
+    "route": "bamboo",
+    "landmarks": [
+      "대숲 초입",
+      "조릿대 길목",
+      "대숲 삼거리"
+    ],
     "scale": 0.8,
     "silverPerHour": 300,
     "xpPerHour": 60,
@@ -37,6 +43,12 @@
     "id": 2,
     "code": "1-2",
     "name": "대나무 숲길",
+    "route": "bamboo",
+    "landmarks": [
+      "대숲 오솔길",
+      "약초꾼 쉼터",
+      "방패 길목 앞"
+    ],
     "scale": 0.9,
     "silverPerHour": 300,
     "xpPerHour": 60,

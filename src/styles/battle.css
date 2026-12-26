@@ -315,6 +315,15 @@
   background: #94ffad;
   box-shadow: 0 0 4px #94ffad;
 }
+.travel-pill {
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(40, 123, 103, 0.35);
+  color: #b7ffd0;
+}
 .patrol-pill {
   border: 1.5px solid var(--ink);
   border-radius: 999px;

@@ -60,6 +60,8 @@ export function App() {
   const [defeat, setDefeat] = useState<Defeat | null>(null);
   const [lastDefeat, setLastDefeat] = useState<Defeat | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const reducedMotionRef = useRef(reducedMotion);
+  reducedMotionRef.current = reducedMotion;
   const [breakthroughModal, setBreakthroughModal] = useState<{ beforePower: number; afterPower: number } | null>(null);
   const [, setHudTick] = useState(0);
   const bannerTimer = useRef<number | null>(null);
@@ -87,6 +89,11 @@ export function App() {
         shiftQueue: (index) => useGameStore.getState().shiftQueue(index),
         getRepeat: () => useGameStore.getState().repeat,
         getAutoUlt: () => useGameStore.getState().autoUlt,
+        getTravelSeconds: (stageId) => {
+          const stg = stagesData[stageId - 1];
+          if (!stg || !('route' in stg && stg.route)) return 0;
+          return reducedMotionRef.current ? balance.combat.travel.reducedSeconds : balance.combat.travel.seconds;
+        },
         onKillSilver: (amt) => useGameStore.getState().addSilver(amt),
         onCombo: (kind, label) => {
           useGameStore.getState().recordCombo(kind);

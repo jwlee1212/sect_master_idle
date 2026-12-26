@@ -79,7 +79,8 @@ export interface RuntimeEnemy {
 }
 
 export interface VfxItem {
-  type: 'slash' | 'dart' | 'impact' | 'lotus' | 'slam' | 'coin' | 'combo_link' | 'death_puff';
+  id?: number;
+  type: 'slash' | 'dart' | 'impact' | 'lotus' | 'slam' | 'coin' | 'combo_link' | 'death_puff' | 'ult_stamp';
   x: number;
   y: number;
   tx?: number;
@@ -89,6 +90,10 @@ export interface VfxItem {
   t: number;
   dur: number;
   skillId?: string;
+  label?: string;
+  enemyType?: EnemyKey;
+  rowIdx?: number;
+  size?: number;
 }
 
 export interface FloatItem {
@@ -109,6 +114,7 @@ export interface BattleHooks {
   shiftQueue: (index: number) => void;
   getRepeat?: () => boolean;
   getAutoUlt: () => boolean;
+  getTravelSeconds?: (stageId: number, nextWaveIdx: number) => number;
 
   onKillSilver: (amount: number) => void;
   onCombo: (kind: ComboKind, label: string) => void;
@@ -151,6 +157,20 @@ export class BattleEngine {
   public waveIdx = 0;
   public patrolMode = false;
   public battleTime = 0;
+  public travelRemaining = 0;
+  public travelDuration = 0;
+  public travelTime = 0;
+  public travelSegment = 0;
+  get isTraveling() {
+    return this.travelRemaining > 0;
+  }
+  get travelProgress() {
+    if (this.travelDuration <= 0 || this.travelRemaining <= 0) return 0;
+    return Math.max(0, Math.min(1, 1 - this.travelRemaining / this.travelDuration));
+  }
+  get roadProgress() {
+    return this.travelSegment + this.travelProgress;
+  }
   public rallyCd = 0;
   public rallyTimer = 0;
   public rallyTarget: { x: number; y: number } | null = null;
@@ -184,6 +204,11 @@ export class BattleEngine {
   private healedOnce = false;
   private firstDeadBeforeHeal = false;
   private uidSeq = 1;
+  private vfxSeq = 1;
+
+  public nextVfxId() {
+    return this.vfxSeq++;
+  }
 
   constructor(private hooks: BattleHooks) {}
 
@@ -281,6 +306,11 @@ export class BattleEngine {
     this.waveIdx = 0;
     this.patrolMode = patrol;
     this.battleTime = 0;
+    this.travelRemaining = 0;
+    this.travelDuration = 0;
+    this.travelTime = 0;
+    this.travelSegment = 0;
+    this.vfxSeq = 1;
     this.rallyTarget = null;
     this.rallyTimer = 0;
     this.stageDmg = [0, 0, 0, 0, 0];
@@ -368,7 +398,7 @@ export class BattleEngine {
   }
 
   public triggerRally(x: number, y: number): boolean {
-    if (this.rallyCd > 0) return false;
+    if (this.isTraveling || this.rallyCd > 0) return false;
     this.rallyTarget = { x, y };
     const step = this.hooks.getBooks().heogong;
     const holder = this.heroes[step?.holder];
@@ -511,7 +541,18 @@ export class BattleEngine {
       target.hp = 0;
       target.dead = true;
       if (balance.killSilver) this.hooks.onKillSilver(balance.killSilver);
-      this.vfx.push({ type: 'death_puff', x: target.x, y: target.y - 14, color: '#FFF3D1', t: 0, dur: 0.36 });
+      this.vfx.push({
+        id: this.nextVfxId(),
+        type: 'death_puff',
+        x: target.x,
+        y: target.y,
+        color: '#FFF3D1',
+        t: 0,
+        dur: 0.38,
+        enemyType: target.typeKey,
+        rowIdx: target.rowIdx,
+        size: target.size
+      });
     }
     return actual;
   }
@@ -590,8 +631,26 @@ export class BattleEngine {
     }
     if (!aliveE.length) {
       if (this.waveIdx + 1 < this.waveCount) {
-        this.waveIdx++;
-        this.spawnWave();
+        if (this.travelRemaining <= 0) {
+          const travelSec = Math.max(0, this.hooks.getTravelSeconds?.(this.stageId, this.waveIdx + 1) ?? 0);
+          if (travelSec <= 0) {
+            this.travelSegment++;
+            this.waveIdx++;
+            this.spawnWave();
+            return;
+          }
+          this.travelDuration = travelSec;
+          this.travelRemaining = travelSec;
+        }
+        const used = Math.min(this.travelRemaining, dt);
+        this.travelRemaining = Math.max(0, Math.round((this.travelRemaining - used) * 1000) / 1000);
+        this.travelTime = Math.round((this.travelTime + used) * 1000) / 1000;
+        if (this.travelRemaining <= 0) {
+          this.travelDuration = 0;
+          this.travelSegment++;
+          this.waveIdx++;
+          this.spawnWave();
+        }
       } else {
         this.finished = true;
         this.hooks.onStageClear(this.stageId, this.patrolMode);

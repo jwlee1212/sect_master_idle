@@ -56,7 +56,13 @@ export function BattleScreen({
     (ok: boolean) => {
       soundManager.play('ui');
       if (ok) useGameStore.getState().markGrowth('rally');
-      showToast(ok ? '장문인의 손짓 · 일행 집결!' : `집결 재사용 대기 (${engine.rallyCd.toFixed(1)}초)`);
+      if (ok) {
+        showToast('장문인의 손짓 · 일행 집결!');
+      } else if (engine.isTraveling) {
+        showToast('이동 중 · 조우 후 집결할 수 있습니다');
+      } else {
+        showToast(`집결 재사용 대기 (${engine.rallyCd.toFixed(1)}초)`);
+      }
     },
     [engine, showToast]
   );
@@ -137,6 +143,7 @@ export function BattleScreen({
               >
                 자동 도전 {stageState.autoChallenge ? 'ON' : 'OFF'}
               </button>
+              {engine.isTraveling && <span className="travel-pill">이동 중</span>}
               {engine.patrolMode && <span className="patrol-pill">순찰 중</span>}
               {boss && curStage.timeLimit > 0 && (
                 <span className="timer-pill num">

@@ -63,7 +63,12 @@
     "rangeScale": 44,
     "moveSpeed": 104,
     "rallyDuration": 1.6,
-    "rallyCooldown": 3
+    "rallyCooldown": 3,
+    "travel": {
+      "seconds": 2,
+      "reducedSeconds": 0.35,
+      "cameraStopRatio": 0.85
+    }
   },
   "patrolHours": 12,
   "practiceSeconds": 20,
