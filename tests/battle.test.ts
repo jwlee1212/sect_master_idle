@@ -110,7 +110,7 @@ describe('전투 피해와 합공', () => {
     target.hp = 1;
     tick();
     expect(report(e, '진행').damage).toBe(1);
-    expect(result.silver).toBe(6);
+    expect(result.silver).toBe(0);
   });
 });
 describe('전투 생명주기', () => {
@@ -199,7 +199,7 @@ describe('전투 생명주기', () => {
     tick(90);
     expect(result.clears).toBe(1);
     expect(result.losses).toBe(0);
-    expect(result.silver).toBe(stage.waves.flat().length * 6);
+    expect(result.silver).toBe(0);
   });
 });
 

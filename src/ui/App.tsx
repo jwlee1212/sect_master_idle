@@ -13,11 +13,13 @@ import { PartyBar } from './components/PartyBar';
 import { QuestBar } from './components/QuestBar';
 import { BottomNavigation } from './components/BottomNavigation';
 import { GameButton } from './components/GameButton';
+import { GameIcon } from './components/GameIcon';
 import { GameModal } from './components/GameModal';
 import { HeroPortrait } from './components/HeroPortrait';
 import { BookScreen } from './screens/BookScreen';
 import { TrainingScreen } from './screens/TrainingScreen';
 import { StageScreen } from './screens/StageScreen';
+import { GrowthLedger } from './screens/GrowthLedger';
 import { LedgerScreen } from './screens/LedgerScreen';
 import { SectScreen } from './screens/SectScreen';
 import { lastStage } from '../store/progression';
@@ -32,6 +34,14 @@ export interface Defeat {
 }
 export type TabKey = 'sect' | 'train' | 'books' | 'stages' | 'ledger' | null;
 
+const DRAWER_ICON: Record<Exclude<TabKey, null>, string> = {
+  sect: 'nav/sect',
+  train: 'nav/train',
+  books: 'nav/books',
+  stages: 'nav/stages',
+  ledger: 'nav/ledger'
+};
+
 export function App() {
   const status = useGameStore((s) => s.status);
   const realm = useGameStore((s) => s.realm);
@@ -39,16 +49,17 @@ export function App() {
   const trainMult = useGameStore((s) => s.trainMult);
   const setTrainMult = useGameStore((s) => s.setTrainMult);
   const tickets = useGameStore((s) => s.resources.tickets);
-  const maxCleared = useGameStore((s) => s.stage.maxCleared);
   const checkpoint = useGameStore((s) => s.checkpoint);
 
   const [activeTab, setActiveTab] = useState<TabKey>(null);
   const [gachaOpen, setGachaOpen] = useState(false);
   const [selectedBook, setSelectedBook] = useState('chuhon');
+  const [newBookIds, setNewBookIds] = useState<string[]>([]);
   const [reports, setReports] = useState<BattleReport[]>([]);
   const [banner, setBanner] = useState('');
   const [toast, setToast] = useState('');
   const [defeat, setDefeat] = useState<Defeat | null>(null);
+  const [lastDefeat, setLastDefeat] = useState<Defeat | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [breakthroughModal, setBreakthroughModal] = useState<{ beforePower: number; afterPower: number } | null>(null);
   const [, setHudTick] = useState(0);
@@ -99,7 +110,9 @@ export function App() {
           const result = report(engine, reason);
           setReports((prev) => [result, ...prev].slice(0, 2));
           const code = stagesData[stageId - 1]?.code ?? `1-${stageId}`;
-          setDefeat({ id: stageId, title: `${code} 도전 실패 (${reason})`, tip });
+          const info: Defeat = { id: stageId, title: `${code} 도전 실패 (${reason})`, tip };
+          setDefeat(info);
+          setLastDefeat(info);
           const safe = Math.max(1, Math.min(useGameStore.getState().stage.maxCleared, stageId - 1));
           useGameStore.getState().setCurrentStage(safe, true);
           engine.startStage(safe, true);
@@ -181,16 +194,19 @@ export function App() {
         reducedMotion={reducedMotion}
       />
 
-      {/* Wuxia Wood-and-Hanji Drawer */}
+      {/* Full-Width Docked Growth Sheet */}
       {activeTab && !gachaOpen && (
         <section className="drawer-panel">
           <div className="drawer-head">
-            <span className="ink-stroke">
-              {activeTab === 'train' && `함께 수련 · ${realm === 0 ? '삼류 경지' : '이류 경지'}`}
-              {activeTab === 'books' && '장경각 · 비급 서가 및 전수'}
-              {activeTab === 'stages' && '강호 · 1장 관문 선택'}
-              {activeTab === 'sect' && '청운문 · 편성과 연무장'}
-              {activeTab === 'ledger' && '소연의 장부 · 전투 기록'}
+            <span className="drawer-head-title ink-stroke">
+              <GameIcon name={DRAWER_ICON[activeTab]} size={20} />
+              <span>
+                {activeTab === 'train' && `함께 수련 · ${realm === 0 ? '삼류 경지' : '이류 경지'}`}
+                {activeTab === 'books' && '장경각 · 비급 서가'}
+                {activeTab === 'stages' && '강호 · 1장 관문 선택'}
+                {activeTab === 'sect' && '청운문 · 편성과 연무장'}
+                {activeTab === 'ledger' && '소연의 장부'}
+              </span>
             </span>
             <div className="drawer-head-actions">
               {activeTab === 'train' && (
@@ -218,7 +234,7 @@ export function App() {
                     setGachaOpen(true);
                   }}
                 >
-                  뽑기 ({tickets})
+                  장경각 뽑기
                 </GameButton>
               )}
               <GameButton variant="paper" size="sm" onClick={() => setActiveTab(null)} aria-label="창 닫기">
@@ -243,7 +259,15 @@ export function App() {
               />
             )}
             {activeTab === 'books' && (
-              <BookScreen showToast={showToast} selectedBook={selectedBook} setSelectedBook={setSelectedBook} />
+              <BookScreen
+                showToast={showToast}
+                selectedBook={selectedBook}
+                setSelectedBook={(id) => {
+                  setSelectedBook(id);
+                  setNewBookIds((prev) => prev.filter((x) => x !== id));
+                }}
+                newBookIds={newBookIds}
+              />
             )}
             {activeTab === 'stages' && (
               <StageScreen
@@ -256,7 +280,25 @@ export function App() {
               />
             )}
             {activeTab === 'sect' && <SectScreen engine={engine} showToast={showToast} />}
-            {activeTab === 'ledger' && <LedgerScreen engine={engine} reports={reports} />}
+            {activeTab === 'ledger' && (
+              <GrowthLedger
+                toast={showToast}
+                openBook={id => { setSelectedBook(id); setActiveTab('books'); }}
+                go={destination => {
+                  if (destination === 'gacha') {
+                    setActiveTab(null);
+                    setGachaOpen(true);
+                  } else setActiveTab(destination === 'battle' ? null : destination);
+                }}
+              >
+                <LedgerScreen
+                  engine={engine}
+                  reports={reports}
+                  lastDefeat={lastDefeat}
+                  onNavigate={(tab) => setActiveTab(tab)}
+                />
+              </GrowthLedger>
+            )}
           </div>
         </section>
       )}
@@ -265,8 +307,12 @@ export function App() {
       {gachaOpen && (
         <GachaScreen
           onClose={() => setGachaOpen(false)}
+          onNewBook={(bookId) => setNewBookIds((prev) => (prev.includes(bookId) ? prev : [...prev, bookId]))}
           onGoBooks={(bookId) => {
-            if (bookId) setSelectedBook(bookId);
+            if (bookId) {
+              setSelectedBook(bookId);
+              setNewBookIds((prev) => prev.filter((x) => x !== bookId));
+            }
             setGachaOpen(false);
             setActiveTab('books');
           }}
@@ -279,7 +325,7 @@ export function App() {
         {breakthroughModal && (
           <div className="breakthrough-card">
             <span className="breakthrough-seal">경지 돌파</span>
-            <HeroPortrait heroId={0} frameRank="ur" size={76} />
+            <HeroPortrait heroId={0} frameRank="ur" size={80} />
             <div className="breakthrough-realm">삼류 → 이류 달성!</div>
             <div className="scard-sub">
               수련 상한이 <b>Lv.{balance.training.caps[1]}</b>까지 해금되었습니다.
@@ -299,14 +345,10 @@ export function App() {
 
       {toast && <div className="toast">{toast}</div>}
 
-      {/* Bottom Dock: Party Bar + Scroll QuestBar + Elevated 5-Tab Nav */}
+      {/* Bottom Dock: Party Cards + Scroll QuestBar + Sculpted 5-Tab Shelf */}
       <footer className="bottom-dock">
         <PartyBar engine={engine} showToast={showToast} />
-        <QuestBar
-          maxCleared={maxCleared}
-          currentStageId={engine.stageId}
-          onAction={() => toggleTab(maxCleared >= lastStage ? 'sect' : 'stages')}
-        />
+        <QuestBar onAction={() => toggleTab('ledger')} />
         <BottomNavigation
           activeTab={activeTab}
           onSelect={toggleTab}

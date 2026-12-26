@@ -10,11 +10,11 @@ export interface BottomNavigationProps {
 }
 
 const TABS: readonly { key: Exclude<TabKey, null>; icon: string; label: string; center?: boolean }[] = [
-  { key: 'sect', icon: 'sect', label: '문파' },
-  { key: 'train', icon: 'robe', label: '제자' },
-  { key: 'books', icon: 'book', label: '비급', center: true },
-  { key: 'stages', icon: 'swords', label: '강호' },
-  { key: 'ledger', icon: 'bag', label: '장부' }
+  { key: 'sect', icon: 'nav/sect', label: '문파' },
+  { key: 'train', icon: 'nav/train', label: '제자' },
+  { key: 'books', icon: 'nav/books', label: '비급', center: true },
+  { key: 'stages', icon: 'nav/stages', label: '강호' },
+  { key: 'ledger', icon: 'nav/ledger', label: '장부' }
 ];
 
 export function BottomNavigation({ activeTab, onSelect, ticketCount, canBreakthrough }: BottomNavigationProps) {
@@ -33,11 +33,11 @@ export function BottomNavigation({ activeTab, onSelect, ticketCount, canBreakthr
             onClick={() => onSelect(tab.key)}
           >
             <span className="nav-ico-wrap">
-              <GameIcon name={tab.icon} size={tab.center ? 32 : 24} />
+              <GameIcon name={tab.icon} size={tab.center ? 34 : 26} />
+              {badgeCount !== undefined && <NotificationBadge count={badgeCount} />}
+              {showDot && <NotificationBadge dot />}
             </span>
-            <span>{tab.label}</span>
-            {badgeCount !== undefined && <NotificationBadge count={badgeCount} />}
-            {showDot && <NotificationBadge dot />}
+            <span className="nav-lbl">{tab.label}</span>
           </button>
         );
       })}

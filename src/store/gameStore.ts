@@ -1,12 +1,14 @@
 import { create } from 'zustand';
 import balance from '../data/balance.json';
 import books from '../data/books.json';
-import type { GameSave } from '../engine/types';
+import type { GameSave, GrowthEvent } from '../engine/types';
 import { openSave, type SaveStatus, type SaveStorage } from '../services/saveService';
 import { settle } from '../services/offlineService';
 import { canEnter, clearStage } from './progression';
 import { capture, applyLoadout, transfer, hasUlt } from './inventory';
-import { quoteTraining, totalTraining, type TrainingKey } from './economy';
+import type { ComboKind } from '../engine/combos';
+import { equipped, questList } from './quests';
+import { masteryCost, guaranteeNew, quoteTraining, totalTraining, type TrainingKey } from './economy';
 
 type Reward = { silver: number; xp: number };
 interface GameStore extends GameSave {
@@ -22,7 +24,9 @@ interface GameStore extends GameSave {
   setCurrentStage: (id: number, patrolMode?: boolean) => boolean;
   markStageCleared: (id: number) => { firstClear: boolean; msg: string };
   addSilver: (n: number) => void;
-  recordCombo: (kind: 'needle' | 'pierce') => void;
+  recordCombo: (kind: ComboKind) => void;
+  markGrowth: (event: GrowthEvent) => void;
+  claimQuests: (id?: number) => { tickets: number; xp: number; count: number };
   upgradeTrain: (key: TrainingKey) => { steps: number; cost: number };
   breakthroughRealm: () => boolean;
   transferBook: (id: string, hero: number) => boolean;
@@ -45,6 +49,17 @@ export function createGameStore(storage: SaveStorage, clock = Date.now) {
     function commit(change: Partial<GameSave>, now = clock()) {
       const current = get();
       const savedAt = Math.max(current.savedAt, now);
+      // Settle elapsed foreground time at the previous stage's rate before every checkpoint.
+      // Offline claims already include their settlement. Combat speed never enters this clock.
+      if (!current.paused && !change.patrol && savedAt > current.savedAt) {
+        const { patrol, reward } = settle(current, savedAt);
+        const r = change.resources ?? current.resources;
+        change = { ...change, patrol, resources: { ...r, silver: r.silver + reward.silver, xp: r.xp + reward.xp } };
+      }
+      if (change.books) {
+        const growth = change.growth ?? current.growth;
+        change.growth = { ...growth, equippedPeak: Math.max(growth.equippedPeak, equipped(change.books)) };
+      }
       const next = { ...current, ...change, savedAt };
       const status = disk.write(next);
       set({ ...change, savedAt, status });
@@ -80,6 +95,22 @@ export function createGameStore(storage: SaveStorage, clock = Date.now) {
         const { codex } = get();
         commit({ codex: { ...codex, [kind]: codex[kind] + 1 } });
       },
+      markGrowth: (event) => {
+        const { growth } = get();
+        if (!growth[event]) commit({ growth: { ...growth, [event]: true } });
+      },
+      claimQuests: (id) => {
+        const s = get();
+        const ready = questList(s).filter((q) => q.done && !q.claimed && (id === undefined || q.id === id));
+        const tickets = ready.reduce((sum, q) => sum + q.tickets, 0);
+        const xp = ready.reduce((sum, q) => sum + q.xp, 0);
+        if (ready.length)
+          commit({
+            growth: { ...s.growth, claimed: [...s.growth.claimed, ...ready.map((q) => q.id)] },
+            resources: { ...s.resources, xp: s.resources.xp + xp, tickets: s.resources.tickets + tickets }
+          });
+        return { tickets, xp, count: ready.length };
+      },
       upgradeTrain: (key) => {
         const s = get(),
           { steps, cost } = quoteTraining(s, key, s.trainMult);
@@ -98,14 +129,14 @@ export function createGameStore(storage: SaveStorage, clock = Date.now) {
       transferBook: (id, hero) => {
         const next = transfer(get(), id, hero);
         if (!next) return false;
-        commit(next);
+        commit({ ...next, growth: { ...get().growth, transfer: true } });
         return true;
       },
       upgradeBook: (id) => {
         const s = get(),
           b = s.books[id];
         if (!b?.owned || b.star >= balance.maxStar) return false;
-        const cost = b.star * balance.starCost;
+        const cost = masteryCost(id, b.star);
         if (s.resources.xp < cost) return false;
         commit({
           resources: { ...s.resources, xp: s.resources.xp - cost },
@@ -118,11 +149,12 @@ export function createGameStore(storage: SaveStorage, clock = Date.now) {
           r = s.resources;
         if (!r.tickets) return { ok: false, msg: '자유 뽑기권이 부족합니다.' };
         const missing = books.filter((b) => !s.books[b.id].owned);
-        const pool = missing.length ? missing : books;
+        const pool = missing.length && guaranteeNew(s.growth.draws) ? missing : books;
         const { id, name, rank } = pool[Math.floor(Math.random() * pool.length)];
         const isNew = !s.books[id].owned;
         const xp = r.xp + (isNew ? 0 : balance.duplicateXp);
         commit({
+          growth: { ...s.growth, draws: s.growth.draws + 1 },
           resources: { ...r, tickets: r.tickets - 1, xp },
           books: { ...s.books, [id]: { ...s.books[id], owned: true } }
         });
@@ -137,14 +169,22 @@ export function createGameStore(storage: SaveStorage, clock = Date.now) {
       },
       toggleQueue: (id) => {
         const { books, queue } = get();
-        if (hasUlt(books, id)) commit({ queue: queue.includes(id) ? queue.filter((i) => i !== id) : [...queue, id] });
+        if (hasUlt(books, id))
+          commit({
+            growth: { ...get().growth, queue: true },
+            queue: queue.includes(id) ? queue.filter((i) => i !== id) : [...queue, id]
+          });
       },
       shiftQueue: (index = 0) => {
         const { queue } = get();
         if (queue.length) commit({ queue: queue.filter((_, i) => i !== index) });
       },
       toggleRepeat: () => commit({ repeat: !get().repeat }),
-      toggleFormation: () => commit({ formation: get().formation === 'front' ? 'spread' : 'front' }),
+      toggleFormation: () =>
+        commit({
+          growth: { ...get().growth, formation: true },
+          formation: get().formation === 'front' ? 'spread' : 'front'
+        }),
       savePreset: (slot) => {
         if (slot !== 0 && slot !== 1) return;
         const presets = get().presets.slice();

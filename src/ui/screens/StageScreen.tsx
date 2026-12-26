@@ -54,7 +54,7 @@ export function StageScreen({
               <div className="stage-card-rewards">
                 <span>최초:</span>
                 <RewardItem icon="coin" amount={s.firstReward.silver} suffix="냥" />
-                <RewardItem icon="leaf" amount={s.firstReward.xp} />
+                <RewardItem icon="nav/xp" amount={s.firstReward.xp} />
                 <RewardItem icon="scroll" amount={s.firstReward.tickets} suffix="장" />
               </div>
             )}

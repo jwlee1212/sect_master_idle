@@ -10,22 +10,41 @@ interface BattleStageProps {
   reducedMotion?: boolean;
 }
 
-const HERO_CELL = 256;
+const CELL = 256;
 const HERO_ROWS = 5;
-const HERO_COLS = 8;
-const HERO_FOOT_ANCHOR_Y = 240 / HERO_CELL;
+const COLS = 8;
+const FOOT_ANCHOR_Y = 240 / CELL;
 // 390px viewport visual presence: heroes ~60px screen height, regular enemies ~55px, bosses ~98-108px
 const HERO_RENDER_SIZE = 84;
-const ENEMY_RENDER_W = 86;
-const ENEMY_RENDER_H = 76;
+const ENEMY_SIZE = 89;
+const frames = (sheet: Texture, rows: number) =>
+  Array.from({ length: rows }, (_, row) =>
+    Array.from(
+      { length: COLS },
+      (_, col) =>
+        new Texture({
+          source: sheet.source,
+          frame: new Rectangle(col * CELL, row * CELL, CELL, CELL)
+        })
+    )
+  );
 
-const ENEMY_X = [164, 467, 768, 1093];
-const ENEMY_Y = [291, 591, 905, 1192];
 const WORLD_ZOOM = 0.72; // Simulation coordinate space stays identical to v0.2.0
+
+/**
+ * Purely visual vertical camera offset so compact screens (e.g. 320x640) frame all 5 heroes
+ * cleanly in the open courtyard above floating bottom battle-controls without altering simulation math.
+ */
+function getSafeCameraOffsetY(screenHeight: number): number {
+  if (screenHeight < 340) return -22;
+  if (screenHeight < 400) return -14;
+  return -4;
+}
 
 export function BattleStage({ engine, onRally, onHudTick, reducedMotion = false }: BattleStageProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const reducedMotionRef = useRef(reducedMotion);
+  const camOffsetYRef = useRef(0);
   reducedMotionRef.current = reducedMotion;
 
   useEffect(() => {
@@ -59,41 +78,42 @@ export function BattleStage({ engine, onRally, onHudTick, reducedMotion = false 
         unsubscribe = useGameStore.subscribe((s, prev) => {
           if (s.paused !== prev.paused) syncTicker();
         });
-        const syncWorldBounds = () => {
+        const syncWorldBounds = (rescaleActors = false) => {
+          const prevW = engine.width;
+          const prevH = engine.height;
           engine.setBounds(app.screen.width / WORLD_ZOOM, app.screen.height / WORLD_ZOOM);
+          camOffsetYRef.current = getSafeCameraOffsetY(app.screen.height);
+          if (rescaleActors && prevW > 0 && prevH > 0) {
+            const rx = engine.width / prevW;
+            const ry = engine.height / prevH;
+            for (const h of engine.heroes) {
+              h.x = Math.max(24, Math.min(engine.width - 24, h.x * rx));
+              h.y = Math.max(90, Math.min(engine.height - 28, h.y * ry));
+            }
+            for (const e of engine.enemies) {
+              e.x = e.x * rx;
+              e.y = Math.max(90, Math.min(engine.height - 28, e.y * ry));
+            }
+          }
         };
-        syncWorldBounds();
-        const { current, patrolMode } = useGameStore.getState().stage;
-        engine.startStage(current, patrolMode);
-
         const [bgTex, heroSheet, enemySheet] = await Promise.all([
           Assets.load<Texture>('./assets/sprites/bamboo.png'),
           Assets.load<Texture>('./assets/sprites/heroes_v2.png'),
-          Assets.load<Texture>('./assets/sprites/enemies.png')
+          Assets.load<Texture>('./assets/sprites/enemies_v2.png')
         ]);
+        // The local HUD fonts change the available height. Measure the arena once layout has settled.
+        await document.fonts.ready;
         if (destroyed) return;
+        app.resize();
+        syncWorldBounds(false);
+        const { current, patrolMode } = useGameStore.getState().stage;
+        engine.startStage(current, patrolMode);
 
         heroSheet.source.scaleMode = 'nearest';
         enemySheet.source.scaleMode = 'nearest';
 
-        const heroFrames: Texture[][] = Array.from({ length: HERO_ROWS }, (_, row) =>
-          Array.from(
-            { length: HERO_COLS },
-            (_, col) =>
-              new Texture({
-                source: heroSheet.source,
-                frame: new Rectangle(col * HERO_CELL, row * HERO_CELL, HERO_CELL, HERO_CELL)
-              })
-          )
-        );
-
-        const enemyFrames: Texture[][] = ENEMY_Y.map((by) =>
-          ENEMY_X.map((cx) => {
-            const x = Math.max(0, Math.min(enemySheet.width - 312, Math.round(cx - 156)));
-            const y = Math.max(0, Math.min(enemySheet.height - 270, Math.round(by - 270)));
-            return new Texture({ source: enemySheet.source, frame: new Rectangle(x, y, 312, 270) });
-          })
-        );
+        const heroFrames = frames(heroSheet, HERO_ROWS);
+        const enemyFrames = frames(enemySheet, 4);
 
         const bgSprite = new Sprite(bgTex);
         const fitBg = () => {
@@ -107,6 +127,7 @@ export function BattleStage({ engine, onRally, onHudTick, reducedMotion = false 
 
         const worldLayer = new Container();
         worldLayer.scale.set(WORLD_ZOOM);
+        worldLayer.y = camOffsetYRef.current;
         app.stage.addChild(worldLayer);
 
         const telegraphGfx = new Graphics();
@@ -131,7 +152,7 @@ export function BattleStage({ engine, onRally, onHudTick, reducedMotion = false 
           const shadow = new Graphics();
           shadow.ellipse(0, -1, 22, 7).fill({ color: 0x292334, alpha: 0.34 });
           const spr = new Sprite(heroFrames[id][0]);
-          spr.anchor.set(0.5, HERO_FOOT_ANCHOR_Y);
+          spr.anchor.set(0.5, FOOT_ANCHOR_Y);
           spr.width = HERO_RENDER_SIZE;
           spr.height = HERO_RENDER_SIZE;
           const bar = new Graphics();
@@ -174,6 +195,7 @@ export function BattleStage({ engine, onRally, onHudTick, reducedMotion = false 
         let lastComboTotal = 0;
         let lastBigFloatCount = 0;
 
+        app.canvas.dataset.ready = 'true';
         app.ticker.add((ticker) => {
           const rawDt = Math.min(0.05, ticker.deltaMS / 1000);
           elapsed += rawDt;
@@ -183,7 +205,7 @@ export function BattleStage({ engine, onRally, onHudTick, reducedMotion = false 
           const targetW = app.screen.width / WORLD_ZOOM;
           const targetH = app.screen.height / WORLD_ZOOM;
           if (Math.abs(targetW - engine.width) > 1 || Math.abs(targetH - engine.height) > 1) {
-            syncWorldBounds();
+            syncWorldBounds(true);
             fitBg();
           }
 
@@ -191,7 +213,8 @@ export function BattleStage({ engine, onRally, onHudTick, reducedMotion = false 
           engine.step(dt, rawDt);
 
           // Detect visual-only impact triggers (combos, crits, slams)
-          const comboTotal = engine.combos.needle + engine.combos.pierce;
+          const comboTotal = engine.comboCount;
+          if (comboTotal < lastComboTotal) lastComboTotal = 0;
           if (comboTotal > lastComboTotal) {
             lastComboTotal = comboTotal;
             if (!reducedMotionRef.current) {
@@ -212,16 +235,17 @@ export function BattleStage({ engine, onRally, onHudTick, reducedMotion = false 
             visualHitstop = Math.max(0, visualHitstop - rawDt);
           }
 
+          const baseY = camOffsetYRef.current;
           // Camera shake + gentle ambient background parallax
           if (shakeTimer > 0 && !reducedMotionRef.current) {
             shakeTimer = Math.max(0, shakeTimer - rawDt);
             const sx = (Math.random() - 0.5) * 2 * shakeMag;
             const sy = (Math.random() - 0.5) * 2 * shakeMag;
             worldLayer.x = sx;
-            worldLayer.y = sy;
+            worldLayer.y = baseY + sy;
           } else {
             worldLayer.x = 0;
-            worldLayer.y = 0;
+            worldLayer.y = baseY;
           }
           if (!reducedMotionRef.current) {
             bgSprite.x = -6 + Math.sin(elapsed * 0.45) * 3;
@@ -269,14 +293,16 @@ export function BattleStage({ engine, onRally, onHudTick, reducedMotion = false 
                       ? Math.floor(h.walkPhase) % 2
                         ? 2
                         : 3
-                      : Math.floor(elapsed * 2.4 + i * 0.7) % 2
-                        ? 1
-                        : 0;
+                      : reducedMotionRef.current
+                        ? 0
+                        : Math.floor(elapsed * 2.4 + i * 0.7) % 2
+                          ? 1
+                          : 0;
             node.spr.texture = heroFrames[i][frame];
             node.spr.tint = h.hitFlash > 0 ? 0xffc8c8 : h.ultAnim > 0 ? 0xfff5d6 : 0xffffff;
             const bounce = visualHitstop > 0 ? 0 : h.walkPhase > 0 ? Math.abs(Math.sin(h.walkPhase)) * 3.5 : 0;
             const lunge = h.atkAnim > 0 && atkFrac <= 0.56 ? 9 * h.facing : h.hitFlash > 0 ? -4 * h.facing : 0;
-            const scaleX = (HERO_RENDER_SIZE / HERO_CELL) * (h.facing < 0 ? -1 : 1);
+            const scaleX = (HERO_RENDER_SIZE / CELL) * (h.facing < 0 ? -1 : 1);
             node.spr.scale.x = scaleX;
             node.spr.y = -bounce;
             node.c.x = h.x + lunge;
@@ -285,11 +311,12 @@ export function BattleStage({ engine, onRally, onHudTick, reducedMotion = false 
 
             const pct = Math.max(0, Math.min(1, h.hp / Math.max(1, h.maxHp)));
             node.bar.clear();
+            if (h.shieldHp > 0) node.bar.rect(-19, -80, 38 * Math.min(1, h.shieldHp / (h.maxHp * .15)), 3).fill(0x78e4ff);
             node.bar.rect(-20, -76, 40, 6).fill(0x292334);
             node.bar.rect(-19, -75, 38 * pct, 4).fill(0x65ce75);
           });
 
-          // 3. Sync enemies (larger presence + armor-break cracked shield)
+          // 3. Sync enemies (8-frame enemies_v2.png + armor-break cracked shield)
           const activeUids = new Set<number>();
           for (const e of engine.enemies) {
             if (e.dead) continue;
@@ -300,21 +327,34 @@ export function BattleStage({ engine, onRally, onHudTick, reducedMotion = false 
               const shadow = new Graphics();
               shadow.ellipse(0, -1, 22 * e.size, 7 * e.size).fill({ color: 0x292334, alpha: 0.34 });
               const spr = new Sprite(enemyFrames[e.rowIdx][0]);
-              spr.anchor.set(0.5, 0.94);
-              spr.width = ENEMY_RENDER_W * e.size;
-              spr.height = ENEMY_RENDER_H * e.size;
+              spr.anchor.set(0.5, FOOT_ANCHOR_Y);
+              spr.width = ENEMY_SIZE * e.size;
+              spr.height = ENEMY_SIZE * e.size;
               const bar = new Graphics();
               c.addChild(shadow, spr, bar);
               actorLayer.addChild(c);
               node = { c, spr, bar };
               enemyNodes.set(e.uid, node);
             }
-            const frame = e.hitFlash > 0 ? 3 : e.atkAnim > 0 ? 2 : e.walkPhase > 0 ? Math.floor(e.walkPhase) % 2 : 0;
+            const frame =
+              e.hitFlash > 0
+                ? e.hitFlash > 0.07
+                  ? 6
+                  : 7
+                : e.atkAnim > 0
+                  ? e.atkAnim > 0.12
+                    ? 4
+                    : 5
+                  : e.walkPhase > 0
+                    ? 2 + (Math.floor(e.walkPhase) % 2)
+                    : reducedMotionRef.current
+                      ? 0
+                      : Math.floor(elapsed * 2 + e.uid) % 2;
             node.spr.texture = enemyFrames[e.rowIdx][frame];
             node.spr.tint = e.hitFlash > 0 ? 0xffc4c4 : 0xffffff;
             const bounce = visualHitstop > 0 ? 0 : e.walkPhase > 0 ? Math.abs(Math.sin(e.walkPhase)) * 3.5 : 0;
             const hitRecoil = e.hitFlash > 0 ? -5 * e.facing : e.atkAnim > 0 ? 7 * e.facing : 0;
-            node.spr.scale.x = ((ENEMY_RENDER_W * e.size) / 312) * (e.facing > 0 ? -1 : 1);
+            node.spr.scale.x = ((ENEMY_SIZE * e.size) / CELL) * (e.facing > 0 ? -1 : 1);
             node.spr.y = -bounce;
             node.c.x = e.x + hitRecoil;
             node.c.y = e.y;
@@ -324,6 +364,7 @@ export function BattleStage({ engine, onRally, onHudTick, reducedMotion = false 
             const bhY = -74 * e.size;
             const pct = Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
             node.bar.clear();
+            if (e.wounds.length) node.bar.rect(-bw / 2, bhY + 7, Math.min(bw, e.wounds.length * 4), 3).fill(0xb887ff);
             node.bar.rect(-bw / 2 - 1, bhY, bw + 2, 6).fill(0x292334);
             node.bar.rect(-bw / 2, bhY + 1, bw * pct, 4).fill(0xd94b3d);
 
@@ -369,7 +410,6 @@ export function BattleStage({ engine, onRally, onHudTick, reducedMotion = false 
               const cx = v.x + (v.tx - v.x) * f;
               const cy = v.y + (v.ty - v.y) * f;
               if (v.skillId === 'maehwa') {
-                // Pink plum-blossom multi-slash + crisp pixel petals
                 vfxGfx.arc(cx, cy, 24 + f * 22, -1.1, 1.1).stroke({ color: 0xff8ec8, width: 7 * alpha, alpha });
                 vfxGfx.arc(cx, cy, 18 + f * 16, -0.9, 0.9).stroke({ color: 0xfff3d1, width: 2.5, alpha });
                 for (let k = 0; k < 4; k++) {
@@ -379,7 +419,6 @@ export function BattleStage({ engine, onRally, onHudTick, reducedMotion = false 
                   overlayGfx.rect(px - 3, py - 2, 6, 4).fill({ color: 0xffb3d9, alpha });
                 }
               } else if (v.skillId === 'samjae') {
-                // Jade piercing crescent + horizontal beam
                 vfxGfx
                   .moveTo(v.x, v.y)
                   .lineTo(v.tx, v.ty)
@@ -401,7 +440,6 @@ export function BattleStage({ engine, onRally, onHudTick, reducedMotion = false 
                   .stroke({ color: k === count - 1 && count === 4 ? 0xffe896 : col, width: count > 1 ? 4 : 3, alpha });
               }
             } else if (v.type === 'impact') {
-              // Pagap golden fist shockwave + shield crack shards
               vfxGfx.circle(v.x, v.y, 14 + f * 44).stroke({ color: col, width: 6 * alpha, alpha });
               vfxGfx.circle(v.x, v.y, 8 + f * 24).fill({ color: 0xffe896, alpha: alpha * 0.48 });
               for (let k = 0; k < 6; k++) {
@@ -423,7 +461,6 @@ export function BattleStage({ engine, onRally, onHudTick, reducedMotion = false 
                 overlayGfx.circle(px, py, 6 * alpha + 2).fill({ color: 0xfff3d1, alpha: alpha * 0.75 });
               }
             } else if (v.type === 'coin') {
-              // Visual arc flying from enemy death toward top-right Silver ResourceChip
               const targetX = engine.width * 0.72;
               const targetY = 12;
               const ease = f * f;
@@ -491,7 +528,7 @@ export function BattleStage({ engine, onRally, onHudTick, reducedMotion = false 
       onPointerDown={(e) => {
         const rect = e.currentTarget.getBoundingClientRect();
         const worldX = (e.clientX - rect.left) / WORLD_ZOOM;
-        const worldY = (e.clientY - rect.top) / WORLD_ZOOM;
+        const worldY = (e.clientY - rect.top - camOffsetYRef.current) / WORLD_ZOOM;
         const ok = engine.triggerRally(worldX, worldY);
         onRally(ok);
       }}

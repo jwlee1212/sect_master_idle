@@ -1,0 +1,22 @@
+export const RECOMMEND_DISCIPLE: Record<string, { heroId: number; tip: string }> = {
+  nahan: { heroId: 2, tip: '앞막이 진법에서 금강 보호막과 함께 사용' },
+  doksa: { heroId: 3, tip: '내상을 쌓고 만천화우로 마무리' },
+  flash: { heroId: 1, tip: '빠른 외공으로 우직한 노력 중첩' },
+  hanbing: { heroId: 4, tip: '원거리에서 내상을 쌓아 천뢰일섬 보조' },
+  cheongmyeong: { heroId: 3, tip: '추혼침의 피해와 내공 회복을 함께 강화' },
+  cheonma: { heroId: 1, tip: '번개쾌검의 연속 타격으로 빠르게 마인화' },
+  budong: { heroId: 2, tip: '앞막이 진법에서 집중 공격을 견디는 신법' },
+  maehwa_step: { heroId: 2, tip: '전열에서 회피해 전원에게 추가타 부여' },
+  heogong: { heroId: 0, tip: '집결로 보스 강타를 피한 뒤 첫 타격 강화' },
+  chilsung: { heroId: 3, tip: '독사장으로 내상을 걸고 연속 공격' },
+  mancheon: { heroId: 4, tip: '한빙진기로 쌓은 내상을 한 번에 소모' },
+  cheonroe: { heroId: 0, tip: '파갑권 뒤에 예약해 약화된 적을 집중 공격' },
+  samjae: { heroId: 0, tip: '장문인 장착 시 파갑 적 후열 관통 연계' },
+  maehwa: { heroId: 1, tip: '유진의 연속 외공 중첩과 최고 궁합' },
+  pagap: { heroId: 2, tip: '전열 백호가 적 방어를 가장 먼저 분쇄' },
+  chuhon: { heroId: 3, tip: '소연 약점 간파 + 파갑 추가 침 극대화' },
+  hoechun: { heroId: 4, tip: '아린 내공 회복 특성과 맞물려 빠른 치유' },
+  yuun: { heroId: 1, tip: '근접 검수 유진의 초동 진입·공속 강화' },
+  geumgang: { heroId: 2, tip: '전열 백호의 방어력·생존력 대폭 보강' },
+  jaha: { heroId: 0, tip: '외공 피해와 내공 순환 동시 강화' }
+};

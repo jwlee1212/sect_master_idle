@@ -1,7 +1,9 @@
+import { addWound, armorBreak, shield, tickWounds } from './effects';
+import { emptyCombos, comboTotal, type ComboKind } from './combos';
 import heroesData from '../data/heroes.json';
 import booksData from '../data/books.json';
 import stagesData from '../data/stages.json';
-import balance from '../data/balance.json';
+import balance, { effects } from '../data/balance.json';
 import { ENEMY_DEFS, spawnEnemies, type EnemyKey } from './waves';
 import { castExternal, castUltimate, type SkillContext } from './skills';
 import { nearest as closest } from './targeting';
@@ -20,8 +22,12 @@ export interface RuntimeHero {
   atkCd: number;
   skillCd: number;
   yujinStacks: number;
-  yuunBuff: number;
-  shieldUsed: boolean;
+  shieldUntil: number;
+  demonUntil: number;
+  demonHits: number;
+  swiftUntil: number;
+  rallyStrikeUntil: number;
+  guardUntil: number;
   shieldHp: number;
   hitFlash: number;
   atkAnim: number;
@@ -50,6 +56,9 @@ export interface RuntimeEnemy {
   shield: boolean;
   boss: boolean;
   atkCd: number;
+  wounds: { source: number; atk: number }[];
+  woundTick: number;
+  woundUntil: number;
   armorBreakAppliedAt: number;
   armorBreakDur: number;
   hitFlash: number;
@@ -99,7 +108,7 @@ export interface BattleHooks {
   getAutoUlt: () => boolean;
 
   onKillSilver: (amount: number) => void;
-  onCombo: (kind: 'needle' | 'pierce', label: string) => void;
+  onCombo: (kind: ComboKind, label: string) => void;
   onStageClear: (stageId: number, patrol: boolean) => void;
   onDefeat: (stageId: number, reason: string, tip: string) => void;
   onSfx: (name: 'slash' | 'crack' | 'dart' | 'heal' | 'combo' | 'slam') => void;
@@ -110,7 +119,18 @@ export class BattleEngine {
   public width = 540;
   public height = 640;
   public stageId = 1;
-  public combos = { needle: 0, pierce: 0 };
+  public combos = emptyCombos();
+  get comboCount() {
+    return comboTotal(this.combos);
+  }
+  public flurryUntil = 0;
+  public hasteUntil = 0;
+  private seed = 1;
+  // Gameplay RNG is isolated from visual jitter, including in practice.
+  public roll(chance: number) {
+    this.seed = (this.seed * 16807) % 2147483647;
+    return this.seed / 2147483647 < chance;
+  }
   public firstHit: number | null = null;
   public rearDamage = 0;
   public finished = false;
@@ -120,7 +140,7 @@ export class BattleEngine {
   get waveCount() {
     return stagesData[this.stageId - 1].waves.length;
   }
-  private combo(kind: 'needle' | 'pierce', label: string) {
+  private combo(kind: ComboKind, label: string) {
     this.combos[kind]++;
     this.hooks.onCombo(kind, label);
   }
@@ -200,11 +220,23 @@ export class BattleEngine {
       def = Math.round(def * balance.combat.geumgangDef);
       dmgReduce = this.getBookMult('geumgang');
     }
-    const mpRate = base.mpRate * (1 + balance.training.qi * train.qi);
+    const hero = this.heroes[heroId];
+    const demon = eq.internal === 'cheonma' && hero?.demonUntil > this.battleTime;
+    const swift = eq.footwork === 'chilsung' && hero?.swiftUntil > this.battleTime;
+    if (eq.footwork === 'budong')
+      dmgReduce += this.getBookMult('budong') + (hero?.guardUntil > this.battleTime ? effects.budong.guard : 0);
+    if (demon) atk *= 1 + this.getBookMult('cheonma');
+    const aspd = base.aspd * (1 + (demon ? effects.cheonma.attackSpeed : 0) + (swift ? effects.chilsung.speed : 0));
+    const mpRate =
+      base.mpRate *
+      (1 + balance.training.qi * train.qi) *
+      (eq.internal === 'cheongmyeong' ? 1 + this.getBookMult('cheongmyeong') : 1);
     let moveSpd = balance.combat.moveSpeed;
     if (eq.footwork === 'yuun') moveSpd *= 1 + this.getBookMult('yuun');
+    if (swift) moveSpd *= 1 + effects.chilsung.speed;
+    if (eq.footwork === 'heogong' && this.rallyTimer > 0) moveSpd *= effects.heogong.speed;
     const rangePx = base.range * balance.combat.rangeScale;
-    return { maxHp, atk: Math.round(atk), def, dmgReduce, mpRate, aspd: base.aspd, range: rangePx, moveSpd, eq };
+    return { maxHp, atk: Math.round(atk), def, dmgReduce, mpRate, aspd, range: rangePx, moveSpd, eq };
   }
 
   public getFormationPos(heroId: number) {
@@ -230,11 +262,15 @@ export class BattleEngine {
 
   public startStage(stageId: number, patrol = false) {
     if (!Number.isInteger(stageId) || !stagesData[stageId - 1]) throw new RangeError('관문 번호 오류');
+    this.seed = 104729 * stageId;
+    this.flurryUntil = 0;
+    this.hasteUntil = 0;
+    this.heroes = [];
     this.stageId = stageId;
     this.finished = false;
     this.rallyCd = 0;
     this.remainder = 0;
-    this.combos = { needle: 0, pierce: 0 };
+    this.combos = emptyCombos();
     this.firstHit = null;
     this.rearDamage = 0;
     this.order = new SkillOrder();
@@ -269,8 +305,12 @@ export class BattleEngine {
         atkCd: 0.3 + def.id * 0.1,
         skillCd: 1.5,
         yujinStacks: 0,
-        yuunBuff: st.eq.footwork === 'yuun' ? balance.combat.yuunTime : 0,
-        shieldUsed: false,
+        shieldUntil: 0,
+        swiftUntil: 0,
+        demonUntil: 0,
+        demonHits: 0,
+        rallyStrikeUntil: 0,
+        guardUntil: 0,
         shieldHp: 0,
         hitFlash: 0,
         atkAnim: 0,
@@ -282,6 +322,34 @@ export class BattleEngine {
       };
     });
     this.spawnWave();
+    this.applyAuras();
+  }
+
+  private applyAuras() {
+    const books = this.hooks.getBooks();
+    const aliveHolder = (id: string) => {
+      const book = books[id];
+      const hero = book?.owned && this.heroes[book.holder];
+      return hero && !hero.dead ? hero : null;
+    };
+    const now = this.battleTime;
+    if (aliveHolder('yuun') && (!now || (books.yuun.star === balance.maxStar && now % effects.yuun.interval === 0))) {
+      this.hasteUntil = now + balance.combat.yuunTime;
+    }
+    if (
+      aliveHolder('maehwa_step') &&
+      books.maehwa_step.star === balance.maxStar &&
+      now % effects.maehwa_step.interval === 0
+    )
+      this.flurryUntil = now + effects.maehwa_step.duration;
+    if (now % effects.geumgang.interval === 0 && aliveHolder('geumgang')) {
+      const living = this.heroes.filter((h) => !h.dead);
+      const front =
+        living.find((h) => h.id === this.tankId && this.hooks.getFormation() === 'front') ??
+        living.reduce((a, b) => (a.x > b.x ? a : b));
+      for (const hero of books.geumgang.star === balance.maxStar ? living : [front])
+        shield(hero, effects.geumgang.shield, now + effects.geumgang.duration);
+    }
   }
 
   public repositionFormation() {
@@ -295,6 +363,16 @@ export class BattleEngine {
   public triggerRally(x: number, y: number): boolean {
     if (this.rallyCd > 0) return false;
     this.rallyTarget = { x, y };
+    const step = this.hooks.getBooks().heogong;
+    const holder = this.heroes[step?.holder];
+    if (holder && !holder.dead) {
+      holder.rallyStrikeUntil = this.battleTime + effects.heogong.duration;
+      const enemy = closest(
+        holder,
+        this.enemies.filter((e) => !e.entering)
+      );
+      if (step.star === balance.maxStar && enemy) armorBreak(enemy, this.battleTime, effects.heogong.armorDuration);
+    }
     this.rallyTimer = balance.combat.rallyDuration;
     this.rallyCd = balance.combat.rallyCooldown;
     return true;
@@ -325,7 +403,7 @@ export class BattleEngine {
     hero: RuntimeHero,
     target: RuntimeEnemy,
     mult: number,
-    opts?: { bonusMult?: number; crit?: boolean; suppressWeak?: boolean }
+    opts?: { bonusMult?: number; crit?: boolean; suppressWeak?: boolean; secondary?: boolean }
   ) {
     if (hero.dead || target.dead || target.entering) return;
     const st = this.computeHeroStats(hero.id);
@@ -336,8 +414,61 @@ export class BattleEngine {
       bonus *= balance.combat.weakSpot;
       weakHit = true;
     }
-    if (opts?.crit) bonus *= balance.combat.crit;
+    const books = this.hooks.getBooks();
+    const direct = !opts?.secondary;
+    const critical = opts?.crit || (st.eq.footwork === 'chilsung' && this.roll(this.getBookMult('chilsung')));
+    if (critical) bonus *= balance.combat.crit;
+    if (direct && st.eq.footwork === 'heogong' && hero.rallyStrikeUntil > this.battleTime) {
+      bonus *= 1 + this.getBookMult('heogong');
+      hero.rallyStrikeUntil = 0;
+    }
     const dmg = calcDamage({ atk: st.atk, mult, def: target.def, armorBroken: broken, bonusMult: bonus });
+    const actual = this.deal(hero, target, dmg, critical, weakHit, opts?.suppressWeak);
+    if (!direct) return;
+    if (st.eq.footwork === 'chilsung' && target.wounds.length) {
+      hero.swiftUntil = Math.max(hero.swiftUntil, this.battleTime + effects.chilsung.duration);
+      if (critical && books.chilsung.star === balance.maxStar)
+        hero.swiftUntil = Math.min(this.battleTime + effects.chilsung.cap, hero.swiftUntil + effects.chilsung.extend);
+    }
+    if (st.eq.internal === 'hanbing' && this.roll(this.getBookMult('hanbing'))) {
+      addWound(target, hero.id, st.atk, 1, this.battleTime);
+    }
+    if (st.eq.internal === 'cheongmyeong' && books.cheongmyeong.star === balance.maxStar && broken && target.dead)
+      hero.mp = Math.min(100, hero.mp + effects.cheongmyeong.mpRefund);
+    if (st.eq.internal === 'cheonma') {
+      if (hero.demonUntil > this.battleTime) {
+        hero.hp = Math.min(hero.maxHp, hero.hp + Math.round(actual * effects.cheonma.lifeSteal));
+        if (books.cheonma.star === balance.maxStar) {
+          const nearby = this.enemies.filter(
+            (e) =>
+              e !== target &&
+              !e.dead &&
+              !e.entering &&
+              Math.hypot(e.x - target.x, e.y - target.y) <= effects.cheonma.radius
+          );
+          for (const other of nearby.slice(0, effects.cheonma.targets))
+            this.deal(hero, other, Math.max(1, Math.floor(actual * effects.cheonma.splash)));
+        }
+      } else if (
+        ++hero.demonHits >=
+        (books.cheonma.star === balance.maxStar ? effects.cheonma.maxStarHits : effects.cheonma.hits)
+      ) {
+        hero.demonHits = 0;
+        hero.demonUntil = this.battleTime + effects.cheonma.duration;
+        this.spawnFloat(hero.x, hero.y - 45, '마인화', '#ff92ca', true);
+      }
+    }
+  }
+
+  private deal(
+    hero: RuntimeHero,
+    target: RuntimeEnemy,
+    dmg: number,
+    critical = false,
+    weakHit = false,
+    suppressWeak = false
+  ) {
+    if (target.dead || dmg <= 0) return 0;
     const actual = Math.min(dmg, target.hp);
     this.firstHit ??= this.battleTime;
     if (target.ranged) this.rearDamage += actual;
@@ -348,20 +479,20 @@ export class BattleEngine {
     this.spawnFloat(
       target.x + (Math.random() - 0.5) * 16,
       target.y - 34,
-      `${dmg.toLocaleString()}${opts?.crit || weakHit ? '!' : ''}`,
-      weakHit ? '#FF8B7A' : opts?.crit ? '#FFCB66' : '#FFF8D8',
-      Boolean(opts?.crit || weakHit)
+      `${dmg.toLocaleString()}${critical || weakHit ? '!' : ''}`,
+      weakHit ? '#FF8B7A' : critical ? '#FFCB66' : '#FFF8D8',
+      Boolean(critical || weakHit)
     );
-    if (weakHit && !opts?.suppressWeak) {
+    if (weakHit && !suppressWeak) {
       this.spawnFloat(target.x, target.y - 54, '약점 간파!', '#FFD479', false);
     }
     if (target.hp <= 0) {
       target.hp = 0;
       target.dead = true;
-      this.hooks.onKillSilver(balance.killSilver);
+      if (balance.killSilver) this.hooks.onKillSilver(balance.killSilver);
       this.vfx.push({ type: 'death_puff', x: target.x, y: target.y - 14, color: '#FFF3D1', t: 0, dur: 0.36 });
-      this.vfx.push({ type: 'coin', x: target.x, y: target.y - 14, color: '#FFBE43', t: 0, dur: 0.65 });
     }
+    return actual;
   }
 
   private readonly skills: SkillContext = {
@@ -379,9 +510,16 @@ export class BattleEngine {
     }
   };
 
-  private damageHero(hero: RuntimeHero, rawAtk: number) {
+  private damageHero(hero: RuntimeHero, rawAtk: number, slam = false) {
     if (hero.dead) return;
     const st = this.computeHeroStats(hero.id);
+    if (!slam && st.eq.footwork === 'maehwa_step' && this.roll(this.getBookMult('maehwa_step'))) {
+      this.flurryUntil = this.battleTime + effects.maehwa_step.duration;
+      this.spawnFloat(hero.x, hero.y - 42, '회피 · 연격', '#8cf5d2', false);
+      return;
+    }
+    if (slam && st.eq.footwork === 'budong' && this.hooks.getBooks().budong.star === balance.maxStar)
+      hero.guardUntil = this.battleTime + effects.budong.duration;
     let dmg = Math.max(1, Math.round(rawAtk * (100 / (100 + st.def)) * (1 - st.dmgReduce)));
     if (hero.shieldHp > 0) {
       const abs = Math.min(hero.shieldHp, dmg);
@@ -438,6 +576,8 @@ export class BattleEngine {
     }
 
     this.battleTime = Math.round((this.battleTime + dt) * 1000) / 1000;
+    for (const hero of aliveH) if (hero.shieldUntil <= this.battleTime) hero.shieldHp = 0;
+    if (Number.isInteger(this.battleTime)) this.applyAuras();
     if (this.mentorBuffTimer > 0) this.mentorBuffTimer = Math.max(0, this.mentorBuffTimer - dt);
     if (this.rallyCd > 0) this.rallyCd = Math.max(0, this.rallyCd - dt);
     if (this.rallyTimer > 0) {
@@ -454,6 +594,16 @@ export class BattleEngine {
     }
 
     for (const e of aliveE) {
+      const tick = tickWounds(e, this.battleTime);
+      if (tick) {
+        let fraction = 0;
+        for (const [id, atk] of tick) {
+          fraction += atk * effects.wound.tickPercent;
+          this.deal(this.heroes[id], e, Math.floor(fraction / 100));
+          fraction %= 100;
+        }
+        if (e.dead) continue;
+      }
       if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
       if (e.atkAnim > 0) e.atkAnim = Math.max(0, e.atkAnim - dt);
       if (e.boss && !e.entering) {
@@ -465,7 +615,7 @@ export class BattleEngine {
             aliveH.forEach((h) => {
               if (Math.hypot(h.x - e.slamX, h.y - e.slamY) <= e.slamRadius) {
                 if (!h.dead) this.slamHits++;
-                this.damageHero(h, e.atk * e.slamMult);
+                this.damageHero(h, e.atk * e.slamMult, true);
               }
             });
             e.slamNext = this.battleTime + (ENEMY_DEFS[e.typeKey].slamInterval ?? 8);
@@ -492,7 +642,6 @@ export class BattleEngine {
       if (h.hitFlash > 0) h.hitFlash = Math.max(0, h.hitFlash - dt);
       if (h.atkAnim > 0) h.atkAnim = Math.max(0, h.atkAnim - dt);
       if (h.ultAnim > 0) h.ultAnim = Math.max(0, h.ultAnim - dt);
-      if (h.yuunBuff > 0) h.yuunBuff = Math.max(0, h.yuunBuff - dt);
       if (st.eq.ultimate) h.mp = Math.min(100, h.mp + st.mpRate * dt);
 
       const nearest =
@@ -524,7 +673,7 @@ export class BattleEngine {
       }
       h.walkPhase = moved ? h.walkPhase + dt * 9.5 : 0;
 
-      const aspdMult = h.yuunBuff > 0 ? balance.combat.yuunAspd : 1.0;
+      const aspdMult = this.hasteUntil > this.battleTime ? balance.combat.yuunAspd : 1.0;
       h.atkCd -= dt * aspdMult;
       h.skillCd -= dt;
       if (nearest && !nearest.entering && Math.hypot(nearest.x - h.x, nearest.y - h.y) <= st.range + 18) {
@@ -535,6 +684,7 @@ export class BattleEngine {
           h.atkCd = 1.0 / st.aspd;
           h.atkAnim = 0.22;
           h.atkTotal = 0.22;
+          if (h.id < 3) this.hooks.onSfx('slash');
           this.vfx.push({
             type: h.id >= 3 ? 'dart' : 'slash',
             x: h.x + 12 * h.facing,
@@ -546,6 +696,7 @@ export class BattleEngine {
             dur: 0.18
           });
           this.applyDamageToEnemy(h, nearest, 1.0);
+          if (this.flurryUntil > this.battleTime) this.applyDamageToEnemy(h, nearest, 1, { secondary: true });
         }
       }
     }
@@ -592,7 +743,7 @@ export class BattleEngine {
       e.facing = target.x <= e.x ? -1 : 1;
 
       if (e.entering || d > e.range) {
-        const baseSpd = e.boss ? 56 : 74;
+        const baseSpd = (e.boss ? 56 : 74) * (e.wounds.length ? effects.wound.moveSpeed : 1);
         const spd = e.entering ? baseSpd * 1.45 : baseSpd;
         const stepDist = e.entering ? spd * dt : Math.min(d - e.range + 2, spd * dt);
         e.x += ((target.x - e.x) / Math.max(1, d)) * stepDist;

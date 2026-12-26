@@ -30,14 +30,14 @@ export function TrainingScreen({ showToast, showBanner, onBreakthrough }: Traini
     <>
       <div className="train-hero-banner">
         <div>
-          <div style={{ fontSize: 11, color: '#a8d5c9', fontWeight: 700 }}>
+          <div style={{ fontSize: 11, color: '#b4e3d6', fontWeight: 700 }}>
             현재 경지 · {store.realm === 0 ? '삼류 문파' : '이류 문파'}
           </div>
           <div className="train-power-num num ink-stroke">전투력 {formatPower(power)}</div>
         </div>
         <div style={{ textAlign: 'right' }}>
           <div style={{ fontSize: 11, color: '#ffe896', fontWeight: 700 }}>보유 은자</div>
-          <div className="num" style={{ fontSize: 16, fontWeight: 700 }}>
+          <div className="num ink-stroke" style={{ fontSize: 16.5, fontWeight: 700 }}>
             {store.resources.silver.toLocaleString()}냥
           </div>
         </div>
@@ -62,9 +62,11 @@ export function TrainingScreen({ showToast, showBanner, onBreakthrough }: Traini
           previewSteps
         );
         const canAfford = cur < cap && store.resources.silver >= nextCost;
+        const shortfall = Math.max(0, nextCost - store.resources.silver);
+        const justUpgraded = recentGain?.key === key;
 
         return (
-          <div key={key} className="scard train-card">
+          <div key={key} className={`scard train-card ${justUpgraded ? 'upgraded' : ''}`.trim()}>
             <div className="train-ico-box">
               <GameIcon name={ico} size={28} />
             </div>
@@ -82,32 +84,56 @@ export function TrainingScreen({ showToast, showBanner, onBreakthrough }: Traini
                 {cur < cap && (
                   <>
                     <span className="stat-up">→ +{nextPct}%</span>
-                    {powerDelta > 0 && <span className="power-up">(+{formatPower(powerDelta)})</span>}
+                    {powerDelta > 0 && <span className="power-up">전투력 +{formatPower(powerDelta)} ▲</span>}
                   </>
                 )}
               </div>
-              <ProgressBar value={cur} max={cap} tone="xp" height={5} />
+              <ProgressBar value={cur} max={cap} tone="xp" height={6} />
+              {!canAfford && cur < cap && (
+                <div className="scard-sub num" style={{ fontSize: 10.5 }}>
+                  다음 수련까지 은자 {shortfall.toLocaleString()}냥 필요
+                </div>
+              )}
             </div>
             <GameButton
               variant="gold"
               size="sm"
               recommended={canAfford}
               disabled={!canAfford}
-              className="num"
+              className="train-cta-btn num"
               onClick={() => {
+                const gainedPower = calcTrainingPowerDelta(
+                  { train: store.train, books: store.books, realm: store.realm },
+                  key,
+                  steps || 1
+                );
                 const res = store.upgradeTrain(key);
                 if (res.steps > 0) {
-                  soundManager.play('ui');
-                  setRecentGain({ key, text: `+${res.steps} Lv`, seq: Date.now() });
-                  showToast(`${name} +${res.steps} (${res.cost}냥)`);
+                  soundManager.play('heal');
+                  setRecentGain({
+                    key,
+                    text: `+${res.steps}단계 · +${formatPower(gainedPower)} ▲`,
+                    seq: Date.now()
+                  });
+                  showToast(`${name} +${res.steps}단계 완료 (${res.cost}냥)`);
                 }
               }}
             >
-              {cur >= cap ? '상한' : `${steps > 1 ? `+${steps} ` : ''}${steps ? cost : nextCost}냥`}
+              {cur >= cap ? (
+                <span>상한 달성</span>
+              ) : (
+                <>
+                  <span className="train-cta-lbl">{steps > 1 ? `+${steps}단계 수련` : '수련 강화'}</span>
+                  <span className="train-cta-cost">
+                    <GameIcon name="coin" size={13} />
+                    {(steps ? cost : nextCost).toLocaleString()}냥
+                  </span>
+                </>
+              )}
             </GameButton>
 
-            {recentGain && recentGain.key === key && (
-              <span key={recentGain.seq} className="float-gain">
+            {justUpgraded && recentGain && (
+              <span key={recentGain.seq} className="float-gain num">
                 {recentGain.text}
               </span>
             )}
@@ -125,7 +151,7 @@ export function TrainingScreen({ showToast, showBanner, onBreakthrough }: Traini
             <span className="tag tag-gold">{store.realm === 0 ? '삼류 → 이류' : '이류 달성'}</span>
           </div>
           <div className="scard-sub num">
-            수련 합계 {balance.training.breakthrough}단계 달성 시 상한 {balance.training.caps[1]} 해금 ({trainSum}/
+            수련 합계 {balance.training.breakthrough}단계 달성 시 상한 Lv.{balance.training.caps[1]} 해금 ({trainSum}/
             {balance.training.breakthrough})
           </div>
           <ProgressBar value={trainSum} max={balance.training.breakthrough} tone="stage" height={6} />

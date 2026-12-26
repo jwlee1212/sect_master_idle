@@ -1,4 +1,7 @@
+import { RECOMMEND_DISCIPLE } from '../utils/recommend';
+import { useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
+import { masteryCost } from '../../store/economy';
 import { soundManager } from '../../audio/soundManager';
 import heroesData from '../../data/heroes.json';
 import balance from '../../data/balance.json';
@@ -13,35 +16,48 @@ import { HeroPortrait } from '../components/HeroPortrait';
 export function BookScreen({
   showToast,
   selectedBook,
-  setSelectedBook
+  setSelectedBook,
+  newBookIds = []
 }: {
   showToast: (msg: string) => void;
   selectedBook: string;
   setSelectedBook: (id: string) => void;
+  newBookIds?: string[];
 }) {
   const store = useGameStore();
+  const [filter, setFilter] = useState('all');
   const def = booksData.find((b) => b.id === selectedBook) ?? booksData[0];
   const bk = store.books[def.id];
-  const upCost = bk.star * balance.starCost;
+  const upCost = masteryCost(def.id, bk.star);
   const comboHint = getBookComboHint(def.id);
+  const rec = RECOMMEND_DISCIPLE[def.id];
   const starPowerDelta = calcBookStarPowerDelta(
     { train: store.train, books: store.books, realm: store.realm },
     def.id
   );
   const canUpgrade = bk.owned && bk.star < balance.maxStar && store.resources.xp >= upCost;
   const willAffectQueue =
-    def.category === 'ultimate' && bk.holder >= 0 && store.queue.includes(bk.holder);
+    def.category === 'ultimate' && store.queue.length > 0;
+
+  const findEquippedInCategory = (heroId: number, category: string) => {
+    for (const item of booksData) {
+      if (item.category !== category || item.id === def.id) continue;
+      const st = store.books[item.id];
+      if (st?.owned && st.holder === heroId) return item.name;
+    }
+    return null;
+  };
 
   return (
     <>
-      {/* Selected Book Detail Card */}
+      {/* Selected Martial Arts Tome Showcase Card */}
       <div className="scard scard--accent scard--col">
         <div className="book-detail-head">
           <span
-            className={`frame ${def.rank.toLowerCase()}`}
-            style={{ '--slot': '60px', '--tone': '#FFF3D1' } as React.CSSProperties}
+            className={`frame ${def.rank.toLowerCase()} book-cover-frame`}
+            style={{ '--tone': '#FFF6DF' } as React.CSSProperties}
           >
-            <GameIcon name={BOOK_ICON[def.id] ?? 'book'} size={36} />
+            <GameIcon name={BOOK_ICON[def.id] ?? 'nav/books'} size={46} />
           </span>
           <div className="scard-col">
             <div className="scard-title">
@@ -56,6 +72,13 @@ export function BookScreen({
               {'★'.repeat(bk.star)}
               {'☆'.repeat(balance.maxStar - bk.star)}
             </div>
+            {rec && (
+              <div className="book-meta-row">
+                <span className="book-rec-pill">
+                  추천 전수: {heroesData[rec.heroId].name} · {rec.tip}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -66,7 +89,7 @@ export function BookScreen({
           {bk.star < balance.maxStar && (
             <div className="stat-up">
               <b>다음 {bk.star + 1}성:</b> {getBookEffectSummary(def.id, bk.star + 1)}
-              {starPowerDelta > 0 ? ` (전투력 +${formatPower(starPowerDelta)})` : ''}
+              {starPowerDelta > 0 ? ` (전투력 +${formatPower(starPowerDelta)} ▲)` : ''}
             </div>
           )}
           {comboHint && <div className="book-combo-hint">{comboHint}</div>}
@@ -76,30 +99,45 @@ export function BookScreen({
           <>
             {willAffectQueue && (
               <div className="book-warn">
-                전수 안내 · 절기 담당자가 바뀌면 관련된 두 제자의 절기 예약이 자동으로 정리됩니다.
+                절기 담당자가 변경되면 관련된 두 제자의 절기 예약이 자동으로 정리됩니다.
               </div>
             )}
             <div className="transfer-grid">
-              {heroesData.map((h) => (
-                <button
-                  key={h.id}
-                  type="button"
-                  className={`transfer-hero-btn ${bk.holder === h.id ? 'eq' : ''}`}
-                  onClick={() => {
-                    soundManager.play('ui');
-                    if (!store.transferBook(def.id, h.id)) return;
-                    showToast(`${def.name} → ${h.name} 전수 완료!`);
-                  }}
-                >
-                  <HeroPortrait heroId={h.id} frameRank={bk.holder === h.id ? 'ur' : 'n'} size={32} />
-                  <span>
-                    {h.name}
-                    {bk.holder === h.id ? ' ✓' : ''}
-                  </span>
-                </button>
-              ))}
+              {heroesData.map((h) => {
+                const isHolder = bk.holder === h.id;
+                const isRec = rec?.heroId === h.id;
+                const replacing = findEquippedInCategory(h.id, def.category);
+                return (
+                  <button
+                    key={h.id}
+                    type="button"
+                    className={`transfer-hero-btn ${isHolder ? 'eq' : ''} ${isRec ? 'rec' : ''}`.trim()}
+                    onClick={() => {
+                      soundManager.play('ui');
+                      if (!store.transferBook(def.id, h.id)) return;
+                      showToast(
+                        replacing
+                          ? `${h.name}: ${replacing} 해제 → ${def.name} 전수!`
+                          : `${def.name} → ${h.name} 전수 완료!`
+                      );
+                    }}
+                  >
+                    <HeroPortrait heroId={h.id} frameRank={isHolder ? 'ur' : isRec ? 'sr' : 'n'} size={34} />
+                    <span>
+                      {h.name}
+                      {isHolder ? ' ✓' : ''}
+                    </span>
+                    <small style={{ fontSize: 9, opacity: 0.82 }}>
+                      {isHolder ? '장착 중' : replacing ? `${replacing} 교체` : isRec ? '추천' : `${CAT_KR[def.category]} 빈칸`}
+                    </small>
+                  </button>
+                );
+              })}
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
+              <span className="scard-sub num">
+                보유 수련치: <b>{store.resources.xp.toLocaleString()}</b>
+              </span>
               <GameButton
                 variant="jade"
                 size="sm"
@@ -109,52 +147,72 @@ export function BookScreen({
                 onClick={() => {
                   if (store.upgradeBook(def.id)) {
                     soundManager.play('combo');
-                    showToast(`${def.name} ${bk.star + 1}성 달성!`);
+                    showToast(`${def.name} ${bk.star + 1}성 숙련 달성!`);
                   }
                 }}
               >
-                {bk.star >= balance.maxStar ? '최대 5성' : `숙련 강화 (수련치 ${upCost})`}
+                {bk.star >= balance.maxStar ? '최대 5성 달성' : `숙련 강화 (수련치 ${upCost})`}
               </GameButton>
             </div>
           </>
         ) : (
-          <div className="book-warn">미보유 비급 · 상단 [뽑기] 버튼으로 장경각에서 획득할 수 있습니다.</div>
+          <div className="book-warn">미보유 비급 · 상단 [장경각 뽑기] 버튼에서 비급을 획득할 수 있습니다.</div>
         )}
       </div>
 
-      {/* 2-Column Collectible Book Grid */}
+      {/* 2-Column Collectible Martial Arts Tome Shelf */}
+      <div className="scard-title">소장 비급 {booksData.filter(b => store.books[b.id].owned).length}/{booksData.length}종</div>
+      <div className="shelf-filter">
+        {['all', ...Object.keys(CAT_KR)].map(category => (
+          <button key={category} aria-pressed={category === filter} onClick={() => setFilter(category)}>
+            {CAT_KR[category] ?? '전체'}
+          </button>
+        ))}
+      </div>
       <div className="book-grid">
-        {booksData.map((b) => {
+        {booksData.filter(b => filter === 'all' || b.category === filter).map((b) => {
           const st = store.books[b.id];
-          const upReady = st.owned && st.star < balance.maxStar && store.resources.xp >= st.star * balance.starCost;
+          const upReady = st.owned && st.star < balance.maxStar && store.resources.xp >= masteryCost(b.id, st.star);
+          const isNew = newBookIds.includes(b.id);
+          const rankLow = b.rank.toLowerCase();
           return (
             <button
               key={b.id}
               type="button"
-              className={`book-card ${b.id === selectedBook ? 'selected' : ''} ${st.owned ? '' : 'unowned'}`.trim()}
-              onClick={() => {
+              className={`book-card book-card--${rankLow} ${b.id === selectedBook ? 'selected' : ''} ${st.owned ? '' : 'unowned'}`.trim()}
+              onClick={event => {
                 soundManager.play('ui');
                 setSelectedBook(b.id);
+                event.currentTarget.closest('.drawer-body')?.scrollTo(0, 0);
               }}
             >
               <span
-                className={`frame ${b.rank.toLowerCase()}`}
-                style={{ '--slot': '44px', '--edge': '4px', '--tone': '#FFF3D1' } as React.CSSProperties}
+                className={`frame ${rankLow}`}
+                style={{ '--slot': '48px', '--edge': '4px', '--tone': '#FFF7E0' } as React.CSSProperties}
               >
-                <GameIcon name={BOOK_ICON[b.id] ?? 'book'} size={26} />
+                <GameIcon name={BOOK_ICON[b.id] ?? 'nav/books'} size={34} />
               </span>
               <div className="scard-col">
-                <div className="scard-title" style={{ fontSize: 12.5 }}>
+                <div className="scard-title" style={{ fontSize: 13 }}>
                   <span>{b.name}</span>
+                  {isNew && <span className="tag tag-combo">NEW</span>}
                 </div>
                 <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
-                  <span className={`tag tag-${b.rank.toLowerCase()}`}>{b.rank}</span>
+                  <span className={`tag tag-${rankLow}`}>{b.rank}</span>
                   <span className="tag">{CAT_KR[b.category]}</span>
                 </div>
-                <div className="scard-sub" style={{ fontSize: 10.5 }}>
-                  {st.owned ? `${'★'.repeat(st.star)} · ` : ''}
-                  {st.holder >= 0 ? `${heroesData[st.holder].name}` : st.owned ? '보관 중' : '미보유'}
-                </div>
+                {st.holder >= 0 ? (
+                  <div className="book-holder-chip">
+                    <HeroPortrait heroId={st.holder} size={16} frameRank="sr" />
+                    <span>
+                      {heroesData[st.holder].name} · {'★'.repeat(st.star)}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="scard-sub" style={{ fontSize: 10.5 }}>
+                    {st.owned ? `${'★'.repeat(st.star)} · 서가 보관` : '미보유'}
+                  </div>
+                )}
               </div>
               {upReady && <span className="nbadge nbadge--dot" aria-hidden="true" />}
             </button>

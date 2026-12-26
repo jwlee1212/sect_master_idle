@@ -95,7 +95,7 @@ describe('v0.3 UI Systems & Combat Power', () => {
     expect(reversed.queuedComboReady).toBe(false);
   });
 
-  it('provides effect summaries for all 8 books and combo hints for combo-tagged books', () => {
+  it('provides effect summaries for all 20 books and combo hints for combo-tagged books', () => {
     for (const b of booksData) {
       const s1 = getBookEffectSummary(b.id, 1);
       const s5 = getBookEffectSummary(b.id, 5);
@@ -106,7 +106,7 @@ describe('v0.3 UI Systems & Combat Power', () => {
     expect(getBookComboHint('pagap')).toBeTruthy();
     expect(getBookComboHint('chuhon')).toBeTruthy();
     expect(getBookComboHint('samjae')).toBeTruthy();
-    expect(getBookComboHint('hoechun')).toBeNull();
+    expect(getBookComboHint('hoechun')).toContain('연화호신');
   });
 
   it('keeps gacha single-call ticket deduction deterministic and safe', () => {

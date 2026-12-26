@@ -36,6 +36,12 @@
   font-display: swap;
 }
 
+/* Global Korean Commercial Game Line-Break Discipline — zero orphan syllables */
+.ui {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
 .font-title {
   font-family: var(--font-title);
   letter-spacing: -0.01em;

@@ -1,4 +1,4 @@
-# 《장문인 키우기》 v0.3.0 · 상용 모바일 UI/UX 리디자인
+# 《장문인 키우기》 v0.4.0 · 적 애니메이션과 전투 사운드
 
 `TypeScript + Vite + React + Zustand + PixiJS v8 + Vitest + Capacitor` 기반 세로형(9:16) 자동 전투 무협 수집 전략 RPG입니다. 1장 10개 관문과 5인 고정 파티(장문인·유진·백호·소연·아린), 무공 비급 수집·전수·합공 시스템을 지원합니다.
 
@@ -8,7 +8,7 @@
 # 1. 의존성 설치
 npm ci
 
-# 2. 타입 체크, 회귀 테스트(114개), 배포 빌드
+# 2. 타입 체크, 회귀 테스트(115개), 배포 빌드
 npm run typecheck
 npm test
 npm run build
@@ -16,6 +16,12 @@ npm run build
 # 3. 개발 서버 실행 (모바일 뷰 390x844 권장)
 npm run dev
 ```
+
+## v0.4.0 주요 변경 사항
+
+- 적 4종에 8프레임 애니메이션을 적용하고 영웅과 발 기준선을 통일했습니다.
+- ElevenLabs로 만든 전투 음악과 타격·합공·봉인 해제 효과음을 첫 터치부터 로컬에서 재생합니다. 게임 실행에 API 키는 필요 없습니다.
+- [모바일 시각 회귀 테스트와 에셋 제작 방법](docs/QA_v0.4.md)을 참고하세요.
 
 ## v0.3.0 주요 변경 사항
 
@@ -29,9 +35,11 @@ npm run dev
 ## 문서 안내
 
 - 프로젝트 규칙서: `PROJECT_RULES.md`
+- UI/UX 제작 및 검수 규칙서: `docs/UI_RULES.md`
 - UI 디자인 시스템 v2 가이드: `docs/UI_DESIGN_SYSTEM_V2.md`
 - v0.3.0 변경 내역: `docs/CHANGELOG_v0.3.md`
 - v0.3.0 QA 검증 보고서: `docs/QA_v0.3.md`
+- v0.4.0 검증 방법: `docs/QA_v0.4.md`
 
 ## 모바일 앱 빌드 (iOS / Android)
 

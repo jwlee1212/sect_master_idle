@@ -13,12 +13,24 @@ export const CAT_KR: Record<string, string> = {
   ultimate: '절기'
 };
 export const BOOK_ICON: Record<string, string> = {
-  samjae: 'sword',
-  maehwa: 'swords',
-  pagap: 'shield',
-  chuhon: 'fan',
-  hoechun: 'heart',
-  yuun: 'up',
-  geumgang: 'shield',
-  jaha: 'energy'
+  samjae: 'books/samjae',
+  maehwa: 'books/maehwa',
+  pagap: 'books/pagap',
+  chuhon: 'books/chuhon',
+  hoechun: 'books/hoechun',
+  yuun: 'books/yuun',
+  geumgang: 'books/geumgang',
+  jaha: 'books/jaha',
+  nahan: 'books/nahan',
+  doksa: 'books/doksa',
+  flash: 'books/flash',
+  hanbing: 'books/hanbing',
+  cheongmyeong: 'books/cheongmyeong',
+  cheonma: 'books/cheonma',
+  budong: 'books/budong',
+  maehwa_step: 'books/maehwa_step',
+  heogong: 'books/heogong',
+  chilsung: 'books/chilsung',
+  mancheon: 'books/mancheon',
+  cheonroe: 'books/cheonroe'
 };

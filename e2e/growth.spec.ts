@@ -1,0 +1,48 @@
+import { expect, test } from '@playwright/test';
+
+test('성장 과제 수령, 장부 보존, 합공 도감에서 서가 이동', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('response', (response) => {
+    if (response.status() >= 400) errors.push(response.url());
+  });
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:10Z'));
+  await page.goto('/');
+  await expect(page.locator('canvas[data-ready]')).toBeVisible();
+  await page.clock.runFor(250);
+  const panel = page.locator('.drawer-panel');
+  const ui = page.locator('.drawer-body');
+  const checkWidth = async () => expect(await ui.evaluate((n) => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(1);
+  await page.locator('.quest-scroll').click();
+  await expect(ui.locator('.growth-row')).toHaveCount(30);
+  await checkWidth();
+  await expect(panel).toHaveScreenshot('growth.png');
+  const record = page.getByRole('button', { name: '전투 기록', exact: true });
+  await record.click();
+  await page.locator('.ledger-tabs button').first().click();
+  const task = page.locator('.growth-row').filter({ hasText: '전투 장부 확인' });
+  await task.getByRole('button', { name: '받기' }).click();
+  await expect(task).toHaveCount(0);
+  await page.reload();
+  await page.locator('.quest-scroll').click();
+  await expect(task).toHaveCount(0);
+  await page.getByRole('button', { name: /받은 과제 보기/ }).click();
+  await expect(task.getByRole('button', { name: '완료' })).toBeDisabled();
+  await page.getByRole('button', { name: '합공 도감' }).click();
+  await expect(ui.locator('.combo-books')).toHaveCount(7);
+  await checkWidth();
+  await expect(panel).toHaveScreenshot('combos.png');
+  await page.getByRole('button', { name: '만천화우', exact: true }).click();
+  await expect(page.locator('.book-detail-head')).toContainText('만천화우');
+  await expect(page.locator('.book-card')).toHaveCount(20);
+  await expect(panel).toHaveScreenshot('books.png');
+  await checkWidth();
+  await page.locator('.shelf-filter').getByText('절기').click();
+  await expect(page.locator('.book-card')).toHaveCount(5);
+  await page.locator('.book-card').filter({ hasText: '천뢰일섬' }).click();
+  await expect(page.locator('.book-detail-head')).toContainText('천뢰일섬');
+  await expect.poll(() => ui.evaluate((n) => n.scrollTop)).toBe(0);
+  await checkWidth();
+  expect(errors).toEqual([]);
+});

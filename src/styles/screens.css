@@ -1,21 +1,24 @@
 /* =========================================================
- * 《장문인 키우기》 Sub-Screens, Drawers & Scripture Pavilion Gacha
+ * 《장문인 키우기》 Sub-Screens, Docked Sheets & Scripture Pavilion Gacha
+ * Studio-grade edge-to-edge docked bottom sheets (zero side-sliver leak)
  * ========================================================= */
 
-/* Drawer Container */
+/* Full-Width Docked Growth Sheet (sits flush above .nav-grid) */
 .drawer-panel {
   position: absolute;
-  left: 6px;
-  right: 6px;
-  bottom: calc(68px + var(--safe-bottom));
-  max-height: 64%;
+  left: 0;
+  right: 0;
+  bottom: calc(64px + var(--safe-bottom));
+  max-height: 65%;
   display: flex;
   flex-direction: column;
   z-index: var(--z-drawer);
-  border: 2.5px solid var(--ink);
-  border-radius: 10px;
+  border-top: 3px solid var(--ink);
+  border-radius: 14px 14px 0 0;
   background: linear-gradient(180deg, var(--hanji-light) 0%, var(--hanji) 100%);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.75), 0 8px 24px rgba(0, 0, 0, 0.55);
+  box-shadow:
+    0 -2px 0 rgba(255, 190, 67, 0.55),
+    0 -12px 28px rgba(0, 0, 0, 0.52);
   overflow: hidden;
   animation: drawerSlideUp var(--dur-drawer) cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -25,24 +28,32 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 8px 10px;
-  background: linear-gradient(180deg, var(--wood-light) 0%, var(--wood) 55%, var(--wood-dark) 100%);
-  border-bottom: 2px solid var(--ink);
+  padding: 9px 12px;
+  background: linear-gradient(180deg, #b87948 0%, var(--wood) 48%, var(--wood-dark) 100%);
+  border-bottom: 2.5px solid var(--ink);
+  box-shadow: inset 0 2px 0 rgba(255, 236, 170, 0.42);
   color: var(--hanji-light);
   font-family: var(--font-title);
-  font-size: 15px;
+  font-size: 15.5px;
+}
+
+.drawer-head-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 
 .drawer-head-actions {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 
 .drawer-body {
   flex: 1;
   overflow-y: auto;
-  padding: 10px;
+  padding: 10px 11px 18px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -52,44 +63,57 @@
   flex-shrink: 0;
 }
 
-/* Segmented Multiplier Group */
+/* Segmented Multiplier Group (x1 / x10 / MAX with 44px vertical touch target) */
 .seg-group {
   display: inline-flex;
-  background: var(--wood-dark);
-  border: 1.5px solid var(--ink);
-  border-radius: 5px;
+  background: #3d251e;
+  border: 2px solid var(--ink);
+  border-radius: 7px;
   padding: 2px;
   gap: 2px;
 }
 .seg-btn {
-  border-radius: 3px;
-  padding: 2px 7px;
+  position: relative;
+  min-height: 28px;
+  min-width: 38px;
+  border-radius: 5px;
+  padding: 2px 8px;
   font-family: var(--font-num);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--hanji);
+}
+.seg-btn::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  transform: translateY(-50%);
+  height: 44px;
 }
 .seg-btn.on {
   background: linear-gradient(180deg, var(--gold-hi), var(--gold));
   color: var(--ink);
+  box-shadow: 0 1px 0 var(--ink);
 }
 
 /* Reusable Sub-Screen Cards */
 .scard {
-  background: #fdf3d8;
-  border: 2px solid rgba(41, 35, 52, 0.38);
-  border-radius: 8px;
-  padding: 9px 10px;
+  background: #fff6de;
+  border: 2px solid rgba(41, 35, 52, 0.48);
+  border-radius: 10px;
+  padding: 9px 11px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.7), 0 2px 0 rgba(41, 35, 52, 0.16);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.8), 0 2px 0 rgba(41, 35, 52, 0.2);
 }
 .scard--accent {
-  background: linear-gradient(180deg, #fff4cb 0%, #f8e2a3 100%);
+  background: linear-gradient(180deg, #fff7d4 0%, #f7df9c 100%);
   border-color: var(--ink);
-  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.8), 0 2.5px 0 var(--ink);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.88), 0 3px 0 var(--ink);
 }
 .scard--col {
   flex-direction: column;
@@ -105,7 +129,7 @@
 }
 .scard-title {
   font-family: var(--font-title);
-  font-size: 14px;
+  font-size: 14.5px;
   color: var(--ink);
   display: flex;
   align-items: center;
@@ -116,21 +140,22 @@
   font-family: var(--font-body);
   font-size: 11.5px;
   color: var(--muted);
-  line-height: 1.35;
+  line-height: 1.38;
   word-break: keep-all;
 }
 
 /* =========================================================
- * Training Screen
+ * Training Screen (CookieRun-Style Chunky Upgrade Cards)
  * ========================================================= */
 .train-hero-banner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: linear-gradient(180deg, #1f544d 0%, var(--teal-dark) 100%);
+  background: linear-gradient(180deg, #215952 0%, var(--teal-dark) 100%);
   border: 2px solid var(--ink);
-  border-radius: 8px;
-  padding: 8px 12px;
+  box-shadow: inset 0 1.5px 0 rgba(122, 224, 194, 0.3), 0 2.5px 0 var(--ink);
+  border-radius: 10px;
+  padding: 9px 12px;
   color: var(--hanji-light);
 }
 .train-power-num {
@@ -141,75 +166,134 @@
 .train-card {
   position: relative;
 }
+.train-card.upgraded {
+  border-color: #2f9e44;
+  box-shadow: 0 0 0 2px rgba(101, 206, 117, 0.45), 0 2.5px 0 var(--ink);
+}
 .train-ico-box {
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   flex: none;
-  border-radius: 8px;
+  border-radius: 10px;
   border: 2px solid var(--ink);
-  background: linear-gradient(180deg, var(--hanji-light), var(--hanji-dim));
+  background: linear-gradient(180deg, #fff8e2, #e8cf96);
+  box-shadow: inset 0 1.5px 0 #fff, 0 2px 0 rgba(41, 35, 52, 0.25);
   display: grid;
   place-items: center;
 }
 .train-delta-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
 }
 .stat-up {
-  color: #1f8042;
+  color: #1b7d3b;
 }
 .power-up {
-  color: #b45e10;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(255, 190, 67, 0.28);
+  color: #964b09;
+  font-size: 10.5px;
+}
+.train-cta-btn {
+  min-width: 82px;
+  min-height: 46px;
+  padding: 4px 10px;
+  flex-direction: column;
+  gap: 1px;
+}
+.train-cta-lbl {
+  font-size: 11px;
+  opacity: 0.92;
+}
+.train-cta-cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 13px;
 }
 .float-gain {
   position: absolute;
-  right: 16px;
-  top: 6px;
+  right: 12px;
+  top: -4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #74eb84 0%, #2b8a3e 100%);
+  border: 1.5px solid var(--ink);
   font-family: var(--font-title);
-  font-size: 13px;
-  color: #208a46;
-  text-shadow: 0 1px 0 #fff;
+  font-size: 12px;
+  color: #fff;
+  box-shadow: 0 2px 0 var(--ink);
   pointer-events: none;
-  animation: upgradeFloat 520ms ease-out forwards;
+  z-index: 10;
+  animation: upgradeFloat 680ms ease-out forwards;
 }
 
 /* =========================================================
- * Book Library & Transfer Screen
+ * Collectible Martial Arts Tome Library & Transfer Screen
  * ========================================================= */
 .book-detail-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
+}
+.book-cover-frame {
+  --slot: 64px;
+  flex: none;
+  box-shadow: 0 2.5px 0 var(--ink);
 }
 .book-stars {
-  color: #c27810;
-  font-size: 13px;
+  color: #c97a0e;
+  font-size: 13.5px;
   letter-spacing: 1px;
 }
 .book-effect-box {
-  background: rgba(255, 255, 255, 0.55);
-  border: 1.5px solid rgba(41, 35, 52, 0.25);
-  border-radius: 6px;
-  padding: 6px 8px;
+  background: rgba(255, 255, 255, 0.65);
+  border: 1.5px solid rgba(41, 35, 52, 0.28);
+  border-radius: 7px;
+  padding: 7px 9px;
   font-size: 11.5px;
-  line-height: 1.4;
+  line-height: 1.44;
   color: var(--ink);
+  word-break: keep-all;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 .book-combo-hint {
   color: var(--vermilion-dark);
+  font-weight: 700;
+}
+.book-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11px;
+}
+.book-rec-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(40, 123, 103, 0.14);
+  border: 1px solid rgba(40, 123, 103, 0.45);
+  color: #185445;
   font-weight: 700;
 }
 .book-warn {
   font-size: 11px;
   color: var(--vermilion-dark);
   font-weight: 700;
+  word-break: keep-all;
 }
 
 .transfer-grid {
@@ -218,21 +302,29 @@
   gap: 5px;
 }
 .transfer-hero-btn {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 4px 2px;
-  border: 1.5px solid var(--ink);
-  border-radius: 6px;
+  gap: 3px;
+  min-height: 58px;
+  padding: 5px 2px 4px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
   background: var(--hanji-light);
+  box-shadow: 0 2px 0 rgba(41, 35, 52, 0.25);
   color: var(--ink);
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
 }
+.transfer-hero-btn.rec:not(.eq) {
+  border-color: #c97a0e;
+  background: #fff3c9;
+}
 .transfer-hero-btn.eq {
-  background: var(--jade);
+  background: linear-gradient(180deg, #359980 0%, var(--jade) 100%);
   color: var(--gold-hi);
+  box-shadow: 0 2px 0 var(--ink);
 }
 
 .book-grid {
@@ -245,25 +337,42 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 7px;
-  border-radius: 8px;
-  border: 2px solid rgba(41, 35, 52, 0.35);
-  background: #fdf3d8;
+  padding: 8px;
+  border-radius: 9px;
+  border: 2px solid rgba(41, 35, 52, 0.42);
+  background: #fff6de;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.78), 0 2px 0 rgba(41, 35, 52, 0.18);
   text-align: left;
   color: var(--ink);
 }
+.book-card--sr {
+  background: linear-gradient(180deg, #fbf4ff 0%, #f3e4fc 100%);
+  border-color: rgba(109, 62, 168, 0.55);
+}
+.book-card--r {
+  background: linear-gradient(180deg, #f3fbff 0%, #e4f3f9 100%);
+  border-color: rgba(38, 120, 156, 0.5);
+}
 .book-card.selected {
-  background: #ffe7a0;
+  background: linear-gradient(180deg, #fff5c8 0%, #ffe18a 100%);
   border-color: var(--ink);
-  box-shadow: 0 2px 0 var(--ink);
+  box-shadow: 0 0 0 1.5px var(--gold), 0 2.5px 0 var(--ink);
 }
 .book-card.unowned {
-  opacity: 0.6;
-  filter: grayscale(0.35);
+  opacity: 0.58;
+  filter: grayscale(0.45);
+}
+.book-holder-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #1c5749;
 }
 
 /* =========================================================
- * Stage Selection Screen
+ * Stage Selection Screen (강호)
  * ========================================================= */
 .stage-grid {
   display: grid;
@@ -274,16 +383,17 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 8px 9px;
-  border-radius: 8px;
-  border: 2px solid rgba(41, 35, 52, 0.35);
-  background: #fdf3d8;
+  gap: 5px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  border: 2px solid rgba(41, 35, 52, 0.42);
+  background: #fff6de;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.78), 0 2px 0 rgba(41, 35, 52, 0.18);
   text-align: left;
   color: var(--ink);
 }
 .stage-card.cur {
-  background: #ffe69d;
+  background: linear-gradient(180deg, #fff4c4 0%, #ffe28c 100%);
   border-color: var(--ink);
   box-shadow: 0 2.5px 0 var(--ink);
 }
@@ -301,7 +411,7 @@
   justify-content: space-between;
   gap: 4px;
   font-family: var(--font-title);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .stage-card-rewards {
   display: flex;
@@ -313,8 +423,14 @@
 }
 
 /* =========================================================
- * Ledger & Practice Arena Comparison Bars
+ * Sect Presets, Ledger & Practice Arena Comparison Bars
  * ========================================================= */
+.preset-party-strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+}
 .dps-row {
   display: flex;
   flex-direction: column;
@@ -330,24 +446,25 @@
 .compare-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 7px;
+  gap: 8px;
 }
 .compare-col {
-  background: #fdf3d8;
+  background: #fff6de;
   border: 2px solid var(--ink);
-  border-radius: 8px;
-  padding: 8px;
+  border-radius: 9px;
+  padding: 9px;
   display: flex;
   flex-direction: column;
   gap: 5px;
 }
 .compare-col.winner {
-  background: #fff1bf;
-  box-shadow: 0 0 0 1.5px var(--gold), 0 2.5px 0 var(--ink);
+  background: linear-gradient(180deg, #fff7d1 0%, #ffea9f 100%);
+  box-shadow: 0 0 0 1.5px var(--gold), 0 3px 0 var(--ink);
 }
 
 /* =========================================================
- * Full-Screen Scripture Pavilion Gacha Screen (장경각)
+ * Full-Screen Scripture Pavilion Gacha Screen (청운문 장경각)
+ * Pixel-crafted background + custom sealed/open scroll pedestal
  * ========================================================= */
 .gacha-screen {
   position: absolute;
@@ -363,13 +480,16 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: brightness(0.78);
+  image-rendering: pixelated;
+  filter: brightness(0.76) contrast(1.04);
   pointer-events: none;
 }
 .gacha-vignette {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(15, 35, 33, 0.72) 0%, rgba(15, 35, 33, 0.18) 45%, rgba(15, 35, 33, 0.85) 100%);
+  background:
+    radial-gradient(circle at 50% 44%, rgba(255, 200, 96, 0.14) 0%, rgba(12, 28, 26, 0.72) 72%),
+    linear-gradient(180deg, rgba(12, 30, 28, 0.78) 0%, rgba(12, 30, 28, 0.2) 44%, rgba(12, 30, 28, 0.9) 100%);
   pointer-events: none;
 }
 .gacha-top {
@@ -380,12 +500,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  background: rgba(17, 45, 42, 0.9);
-  border-bottom: 2px solid var(--ink);
+  background: linear-gradient(180deg, #1a4742 0%, #112f2c 100%);
+  border-bottom: 2.5px solid var(--ink);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
 }
 .gacha-plaque {
   font-family: var(--font-title);
-  font-size: 16px;
+  font-size: 17px;
   color: var(--gold-hi);
 }
 .gacha-stage {
@@ -396,7 +517,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 14px 12px;
+  padding: 14px 14px;
   overflow-y: auto;
 }
 .gacha-altar {
@@ -404,62 +525,80 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   width: 100%;
 }
 .gacha-pedestal {
   position: relative;
-  width: 118px;
-  height: 118px;
+  width: 148px;
+  height: 148px;
   display: grid;
   place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 214, 112, 0.24) 0%, rgba(18, 44, 41, 0) 70%);
+}
+.gacha-scroll-art {
+  width: 116px;
+  height: 116px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 6px 0 rgba(20, 16, 24, 0.55));
 }
 .gacha-aura-ring {
   position: absolute;
-  inset: -14px;
+  inset: -6px;
   border-radius: 50%;
   border: 4px solid var(--gold);
-  box-shadow: 0 0 28px var(--gold);
+  box-shadow: 0 0 32px var(--gold), inset 0 0 18px var(--gold);
   pointer-events: none;
-  animation: sealBurst 650ms ease-out forwards;
+  animation: sealBurst 700ms ease-out forwards;
 }
-.gacha-aura-ring.sr { border-color: var(--rare-purple); box-shadow: 0 0 32px var(--rare-purple); }
-.gacha-aura-ring.r { border-color: var(--mp-blue); box-shadow: 0 0 28px var(--mp-blue); }
+.gacha-aura-ring.sr {
+  border-color: var(--rare-purple);
+  box-shadow: 0 0 36px var(--rare-purple), inset 0 0 20px var(--rare-purple);
+}
+.gacha-aura-ring.r {
+  border-color: var(--mp-blue);
+  box-shadow: 0 0 32px var(--mp-blue), inset 0 0 18px var(--mp-blue);
+}
 .gacha-seal-badge {
   position: absolute;
-  bottom: -6px;
-  background: var(--vermilion);
+  bottom: 0;
+  background: linear-gradient(180deg, #ff7466 0%, var(--vermilion) 60%, var(--vermilion-dark) 100%);
   border: 2px solid var(--ink);
-  border-radius: 5px;
-  padding: 2px 9px;
+  border-radius: 6px;
+  padding: 3px 11px;
   font-family: var(--font-title);
-  font-size: 12px;
+  font-size: 12.5px;
   color: #fff;
-  box-shadow: 0 2px 0 var(--ink);
+  box-shadow: 0 2.5px 0 var(--ink);
 }
 .pedestal-book.shaking {
-  animation: scrollShake 260ms linear infinite;
+  animation: scrollShake 240ms linear infinite;
 }
 .gacha-info-box {
-  background: rgba(16, 40, 38, 0.88);
-  border: 2px solid #b89352;
-  border-radius: 8px;
-  padding: 10px 14px;
-  max-width: 310px;
+  background: linear-gradient(180deg, rgba(22, 54, 50, 0.94) 0%, rgba(14, 34, 32, 0.96) 100%);
+  border: 2px solid var(--ink);
+  box-shadow: inset 0 0 0 1.5px rgba(232, 189, 107, 0.45), 0 6px 18px rgba(0, 0, 0, 0.48);
+  border-radius: 10px;
+  padding: 11px 16px;
+  max-width: 324px;
 }
 .gacha-heading {
-  margin: 0 0 4px;
+  margin: 0 0 5px;
   font-family: var(--font-title);
   font-size: 17px;
   color: var(--gold-hi);
+  word-break: keep-all;
 }
 .gacha-desc {
   margin: 0;
   font-size: 11.5px;
-  line-height: 1.45;
+  line-height: 1.48;
   color: var(--hanji);
+  word-break: keep-all;
 }
 
+/* Unfurled Royal Scroll Result Card */
 .gacha-reveal {
   width: 100%;
   display: flex;
@@ -469,56 +608,73 @@
   animation: scrollUnfurl 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .stamp {
-  padding: 3px 12px;
+  padding: 3px 13px;
   border: 2px solid var(--ink);
-  border-radius: 5px;
+  border-radius: 6px;
   font-family: var(--font-title);
-  font-size: 13px;
-  box-shadow: 0 2px 0 var(--ink);
+  font-size: 13.5px;
+  box-shadow: 0 2.5px 0 var(--ink);
 }
-.stamp.new { background: var(--gold); color: var(--ink); }
-.stamp.dup { background: var(--jade); color: #fff; }
+.stamp.new {
+  background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold) 100%);
+  color: var(--ink);
+}
+.stamp.dup {
+  background: linear-gradient(180deg, var(--jade-light) 0%, var(--jade) 100%);
+  color: #fff;
+  text-shadow: 0 1px 0 var(--ink);
+}
 
 .reveal-hero-row {
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  background: rgba(16, 40, 38, 0.94);
-  border: 2px solid var(--gold);
-  border-radius: 8px;
-  padding: 10px 12px;
-  box-shadow: var(--shadow-float);
+  background: linear-gradient(180deg, #fff9e6 0%, #f5e0ae 100%);
+  border: 2.5px solid var(--ink);
+  border-inline: 7px solid var(--wood-dark);
+  box-shadow:
+    inset 2px 0 0 var(--gold),
+    inset -2px 0 0 var(--gold),
+    inset 0 2px 0 #ffffff,
+    0 8px 20px rgba(0, 0, 0, 0.52);
+  border-radius: 10px;
+  padding: 11px 13px;
+  color: var(--ink);
 }
 .reveal-meta {
   display: flex;
   flex-direction: column;
   gap: 4px;
   flex: 1;
+  min-width: 0;
 }
 .reveal-title {
   display: flex;
   align-items: center;
   gap: 5px;
   flex-wrap: wrap;
-  color: var(--hanji-light);
+  color: var(--ink);
   font-family: var(--font-title);
-  font-size: 17px;
+  font-size: 17.5px;
 }
 .reveal-stars {
-  color: var(--gold);
-  font-size: 13px;
+  color: #c97a0e;
+  font-size: 13.5px;
   letter-spacing: 1px;
 }
 .reveal-status {
-  font-size: 11px;
-  color: #a6d6c8;
+  font-size: 11.5px;
+  color: #26594d;
   font-weight: 700;
+  line-height: 1.38;
+  word-break: keep-all;
 }
 
 .transfer-card {
   width: 100%;
-  padding: 10px;
+  padding: 11px;
+  border-radius: 10px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -527,7 +683,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--ink);
 }
 .rec-badge {
@@ -542,8 +698,9 @@
 .transfer-reason {
   margin: 0;
   font-size: 11.5px;
-  line-height: 1.4;
+  line-height: 1.44;
   color: #4a4236;
+  word-break: keep-all;
 }
 .gacha-party-pick {
   display: grid;
@@ -555,23 +712,27 @@
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  padding: 0;
+  padding: 2px;
+  border-radius: 7px;
   color: var(--ink);
 }
+.pick-hero.selected {
+  background: rgba(255, 190, 67, 0.28);
+}
 .pick-hero small {
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
 }
 .pick-hero.selected small {
-  color: var(--jade);
+  color: #165e4d;
 }
 
 .gacha-footer {
   position: relative;
   z-index: 4;
   padding: 8px 10px calc(10px + var(--safe-bottom));
-  background: rgba(17, 45, 42, 0.95);
-  border-top: 2px solid var(--ink);
+  background: linear-gradient(180deg, #173f3b 0%, #0f2926 100%);
+  border-top: 2.5px solid var(--ink);
 }
 .gacha-footer-row {
   display: flex;
@@ -589,7 +750,7 @@
 }
 .breakthrough-seal {
   padding: 4px 14px;
-  background: var(--vermilion);
+  background: linear-gradient(180deg, #ff7466, var(--vermilion));
   border: 2px solid var(--ink);
   border-radius: 6px;
   color: #fff;

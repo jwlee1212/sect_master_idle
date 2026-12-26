@@ -31,5 +31,5 @@ export function clearStage(s: GameSave, id: number) {
   ]
     .filter(Boolean)
     .join(' · ');
-  return { stage, resources, firstClear, msg };
+  return { stage, resources, firstClear, msg: firstClear ? msg : def.code + ' 순찰 완료 · 시간당 보상 적립 중' };
 }

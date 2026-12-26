@@ -1,3 +1,5 @@
+import { comboKeys, emptyCombos } from '../engine/combos';
+import { growthEvents, growthQuests, initialGrowth, equipped } from '../store/quests';
 import balance from '../data/balance.json';
 import books from '../data/books.json';
 import type { GameSave } from '../engine/types';
@@ -26,7 +28,8 @@ export function initialSave(now: number): GameSave {
     books: Object.fromEntries(
       books.map(({ id }) => [id, { owned: id in holders, star: 1, holder: holders[id] ?? -1 }])
     ),
-    codex: { needle: 0, pierce: 0 },
+    codex: emptyCombos(),
+    growth: initialGrowth(),
     patrol: { lastSettledAt: now, silverFrac: 0, xpFrac: 0 }
   };
 }
@@ -47,6 +50,7 @@ export function snapshot(s: GameSave): GameSave {
     presets,
     books,
     codex,
+    growth,
     patrol
   } = s;
   return {
@@ -63,6 +67,7 @@ export function snapshot(s: GameSave): GameSave {
     presets,
     books,
     codex,
+    growth,
     patrol
   };
 }
@@ -86,6 +91,33 @@ export function decode(raw: string | null): GameSave | null {
       t.maxCleared > lastStage ||
       typeof t.autoChallenge !== 'boolean' ||
       !Array.isArray(s.queue)
+    )
+      return null;
+    // v0.4 saves have exactly eight books, with matching keys in both loadouts.
+    if (s.growth === undefined) {
+      const original = ['samjae', 'maehwa', 'pagap', 'chuhon', 'hoechun', 'yuun', 'geumgang', 'jaha'];
+      if (!original.every((id) => s.books[id]) || Object.keys(s.books).length !== original.length) return null;
+      for (const { id } of books) {
+        if (original.includes(id)) continue;
+        s.books[id] = { owned: false, holder: -1, star: 1 };
+        for (const preset of s.presets ?? []) if (preset) preset.holders[id] = -1;
+      }
+      s.codex = { ...emptyCombos(), ...codex };
+      s.growth = initialGrowth();
+      s.growth.equippedPeak = equipped(s.books);
+      const issued = 2 + Number(t.maxCleared >= 5) + Number(t.maxCleared >= 10);
+      s.growth.draws = Math.max(0, issued - r.tickets);
+    }
+    const g = s.growth;
+    if (
+      !natural(g.draws) ||
+      !natural(g.equippedPeak) ||
+      g.equippedPeak > books.length ||
+      !Array.isArray(g.claimed) ||
+      new Set(g.claimed).size !== g.claimed.length ||
+      g.claimed.some((id) => !growthQuests.some((q) => q.id === id)) ||
+      growthEvents.some((key) => typeof g[key] !== 'boolean') ||
+      !comboKeys.every((key) => natural(s.codex[key]))
     )
       return null;
     for (const { id } of books) {

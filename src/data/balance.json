@@ -16,15 +16,14 @@
     2,
     3
   ],
-  "killSilver": 6,
+  "killSilver": 0,
   "repeatReward": {
-    "silver": 25,
-    "xp": 8,
+    "silver": 0,
+    "xp": 0,
     "tickets": 0,
     "debt": 0
   },
   "duplicateXp": 30,
-  "starCost": 30,
   "maxStar": 5,
   "training": {
     "base": 20,
@@ -36,7 +35,8 @@
     "breakthrough": 10,
     "sword": 0.05,
     "hp": 0.05,
-    "qi": 0.03
+    "qi": 0.03,
+    "lateStep": 10
   },
   "combat": {
     "tickMs": 10,
@@ -59,7 +59,7 @@
     "maehwaMult": 0.8,
     "maehwaTargets": 3,
     "healLowest": 0.1,
-    "yuunTime": 3,
+    "yuunTime": 6,
     "yuunAspd": 1.2,
     "rangeScale": 44,
     "moveSpeed": 104,
@@ -67,5 +67,50 @@
     "rallyCooldown": 3
   },
   "patrolHours": 12,
-  "practiceSeconds": 20
+  "practiceSeconds": 20,
+  "growth": {
+    "xp": 6,
+    "milestoneXp": 12,
+    "milestoneEvery": 3,
+    "ticketQuestIds": [14, 16, 18, 21, 23, 26],
+    "tickets": 5,
+    "guaranteedStart": 3,
+    "guaranteedInterval": 2
+  },
+  "effects": {
+    "wound": { "duration": 6, "interval": 1, "limit": 20, "tickPercent": 6, "moveSpeed": 0.8 },
+    "geumgang": { "interval": 12, "shield": 0.15, "duration": 5 },
+    "yuun": { "interval": 10 },
+    "nahan": { "guardBonus": 0.3, "shield": 0.06, "duration": 3 },
+    "hoechun": { "guardBonus": 0.3 },
+    "doksa": { "stacks": 2, "maxStarStacks": 3 },
+    "flash": { "hits": 4, "crit": 0.25, "cooldownRefund": 1 },
+    "maehwa": { "extra": 1, "maxStarExtra": 2 },
+    "cheongmyeong": { "mpRefund": 25 },
+    "cheonma": {
+      "hits": 20, "maxStarHits": 15, "duration": 10, "attackSpeed": 0.3, "lifeSteal": 0.1,
+      "externalHeal": 0.5, "splash": 0.4, "radius": 65, "targets": 2
+    },
+    "budong": { "guard": 0.3, "duration": 3 },
+    "maehwa_step": { "interval": 8, "duration": 4 },
+    "heogong": { "speed": 1.6, "duration": 3, "armorDuration": 3 },
+    "chilsung": { "speed": 0.15, "duration": 3, "extend": 2, "cap": 8 },
+    "mancheon": { "perStack": 0.18, "radius": 80, "targets": 2, "stacks": 3 },
+    "cheonroe": { "perType": 0.35, "mpRefund": 40 }
+  },
+  "mastery": {
+    "base": [
+      90,
+      210,
+      420,
+      780
+    ],
+    "rank": {
+      "N": 1,
+      "R": 2,
+      "SR": 4,
+      "SSR": 6,
+      "UR": 8
+    }
+  }
 }

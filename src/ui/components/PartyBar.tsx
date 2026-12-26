@@ -1,6 +1,7 @@
 import { useGameStore } from '../../store/gameStore';
 import { soundManager } from '../../audio/soundManager';
 import type { BattleEngine } from '../../engine/battleEngine';
+import { comboTotal } from '../../engine/combos';
 import heroesData from '../../data/heroes.json';
 import { analyzeComboLinks, getHeroName } from '../utils/format';
 import { HeroPortrait } from './HeroPortrait';
@@ -13,19 +14,36 @@ export function PartyBar({ engine, showToast }: { engine: BattleEngine; showToas
 
   const anyArmorBroken = engine.enemies.some((e) => !e.dead && engine.isEnemyArmorBroken(e));
   const comboLinks = analyzeComboLinks(books, queue);
+  const wounded = engine.enemies.some((e) => !e.dead && e.wounds.length);
+  const chain = engine.hasteUntil > engine.battleTime || engine.flurryUntil > engine.battleTime;
+  const guarded = engine.heroes.some((h) => !h.dead && h.shieldHp > 0);
+  const live = [
+    anyArmorBroken && '파갑',
+    wounded && '내상',
+    chain && books.maehwa.holder >= 0 && '연격',
+    guarded && '호신'
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const exploiterId = books.chuhon?.holder !== undefined && books.chuhon.holder >= 0 ? books.chuhon.holder : 3;
 
   return (
     <div className="party-wrap">
-      {(anyArmorBroken || comboLinks.queuedComboReady) && comboLinks.openerHeroId !== null && (
-        <div className="combo-link-strip">
-          <span>
-            {anyArmorBroken
-              ? '파갑 발동! 지금 연계 타격 가능'
-              : `합공 예약 · ${getHeroName(comboLinks.openerHeroId)} → ${getHeroName(books.chuhon?.holder ?? 3)}`}
+      <div className={`combo-link-strip ${live ? 'live' : ''}`.trim()}>
+        {live ? (
+          <span>합공 기운 · {live}</span>
+        ) : comboLinks.queuedComboReady && comboLinks.openerHeroId !== null ? (
+          <span className="combo-chain-flow">
+            <span>합공 연계</span>
+            <span className="combo-chip">{getHeroName(comboLinks.openerHeroId)} · 파갑</span>
+            <span className="combo-arrow">━━▶</span>
+            <span className="combo-chip">{getHeroName(exploiterId)} · 추혼</span>
           </span>
-          <span className="num">합공 {engine.combos.needle + engine.combos.pierce}회</span>
-        </div>
-      )}
+        ) : (
+          <span>합공 대기 · 초상화로 절기 예약</span>
+        )}
+        <span className="num">합공 {comboTotal(engine.combos)}회</span>
+      </div>
 
       <div className="party-grid">
         {heroesData.map((h, i) => {
@@ -35,8 +53,21 @@ export function PartyBar({ engine, showToast }: { engine: BattleEngine; showToas
           const ready = Boolean(rh && !rh.dead && eq.ultimate && rh.mp >= 100);
           const isOpener = eq.ultimate === 'pagap';
           const isExploiter = eq.ultimate === 'chuhon' || eq.external === 'samjae';
-          const comboLit = anyArmorBroken && isExploiter;
-          const comboTag = comboLit ? '합공' : comboLinks.queuedComboReady && (isOpener || eq.ultimate === 'chuhon') ? '연계' : null;
+          const comboLit =
+            !rh?.dead &&
+            ((anyArmorBroken && isExploiter) ||
+              (eq.ultimate === 'cheonroe' && (anyArmorBroken || wounded)) ||
+              (eq.ultimate === 'mancheon' && wounded) ||
+              (eq.external === 'maehwa' && chain) ||
+              (eq.external === 'nahan' && !!rh?.shieldHp) ||
+              (eq.ultimate === 'hoechun' && guarded));
+          const comboTag = comboLit
+            ? '합공'
+            : comboLinks.queuedComboReady && isOpener
+              ? '시동'
+              : comboLinks.queuedComboReady && eq.ultimate === 'chuhon'
+                ? '연계'
+                : null;
           const frameRank = qIdx >= 0 ? 'ur' : ready ? 'sr' : isOpener || isExploiter ? 'r' : 'n';
 
           return (
@@ -58,14 +89,18 @@ export function PartyBar({ engine, showToast }: { engine: BattleEngine; showToas
               <HeroPortrait
                 heroId={i}
                 name={h.name}
+                nameOutside
                 frameRank={frameRank}
                 dead={Boolean(rh?.dead)}
                 ultBookId={eq.ultimate}
                 queueOrder={qIdx >= 0 ? qIdx + 1 : undefined}
                 comboTag={comboTag}
               />
-              <ProgressBar value={rh ? rh.hp : 100} max={rh ? Math.max(1, rh.maxHp) : 100} tone="hp" height={6} />
-              <ProgressBar value={rh && eq.ultimate ? rh.mp : 0} max={100} tone="mp" height={5} />
+              <div className="hero-pod">
+                <span className="hero-pod-name">{h.name}</span>
+                <ProgressBar value={rh ? rh.hp : 100} max={rh ? Math.max(1, rh.maxHp) : 100} tone="hp" height={6} />
+                <ProgressBar value={rh && eq.ultimate ? rh.mp : 0} max={100} tone={ready ? 'stage' : 'mp'} height={5} />
+              </div>
             </button>
           );
         })}

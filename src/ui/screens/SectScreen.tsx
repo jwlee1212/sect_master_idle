@@ -2,17 +2,28 @@ import { useState } from 'react';
 import { canEnter, lastStage } from '../../store/progression';
 import stages from '../../data/stages.json';
 import heroes from '../../data/heroes.json';
+import booksData from '../../data/books.json';
 import balance from '../../data/balance.json';
 import { useGameStore } from '../../store/gameStore';
+import type { Loadout } from '../../engine/types';
 import { applyLoadout } from '../../store/inventory';
 import { practice, type BattleReport } from '../../engine/practice';
 import { soundManager } from '../../audio/soundManager';
 import type { BattleEngine } from '../../engine/battleEngine';
+import { comboTotal } from '../../engine/combos';
 import { GameButton } from '../components/GameButton';
+import { HeroPortrait } from '../components/HeroPortrait';
 import { ProgressBar } from '../components/ProgressBar';
 
 function order(queue: number[]) {
   return queue.map((id) => heroes[id].name).join(' → ') || '예약 없음';
+}
+
+function getPresetUltForHero(preset: Loadout, heroId: number): string | null {
+  for (const b of booksData) {
+    if (b.category === 'ultimate' && preset.holders[b.id] === heroId) return b.id;
+  }
+  return null;
 }
 
 export function SectScreen({ engine, showToast }: { engine: BattleEngine; showToast: (msg: string) => void }) {
@@ -33,6 +44,7 @@ export function SectScreen({ engine, showToast }: { engine: BattleEngine; showTo
       out.push(practice({ ...plan, train: s.train }, trialStage));
     }
     setResults(out);
+    s.markGrowth('compared');
   }
 
   const maxCompareDmg = Math.max(1, ...results.map((r) => r.damage));
@@ -41,7 +53,7 @@ export function SectScreen({ engine, showToast }: { engine: BattleEngine; showTo
     <>
       <div className="scard scard--accent scard--col">
         <div className="scard-title">
-          <span>청운문 현판</span>
+          <span>청운문 재건 현황</span>
           <span className="tag tag-gold">{s.stage.maxCleared === lastStage ? '무명 문파' : '폐문 직전'}</span>
           <span className="tag">{s.realm === 0 ? '삼류 경지' : '이류 경지'}</span>
         </div>
@@ -51,7 +63,7 @@ export function SectScreen({ engine, showToast }: { engine: BattleEngine; showTo
         </div>
         <ProgressBar value={repaid} max={initialDebt} tone="debt" height={7} />
         <div className="scard-sub num">
-          누적 합공 · 추가 침 {s.codex.needle}회 / 방패 관통 {s.codex.pierce}회
+          누적 합공 {comboTotal(s.codex)}회 · 추가 침 {s.codex.needle} / 방패 관통 {s.codex.pierce}
         </div>
       </div>
 
@@ -107,7 +119,25 @@ export function SectScreen({ engine, showToast }: { engine: BattleEngine; showTo
                 </span>
               )}
             </div>
-            <div className="scard-sub">{p ? order(p.queue) : '현재 진법·비급·절기 순서를 저장하세요.'}</div>
+            <div className="scard-sub">{p ? `예약: ${order(p.queue)}` : '현재 진법·비급·절기 순서를 저장하세요.'}</div>
+            {p && (
+              <div className="preset-party-strip">
+                {heroes.map((h) => {
+                  const qPos = p.queue.indexOf(h.id);
+                  const ult = getPresetUltForHero(p, h.id);
+                  return (
+                    <HeroPortrait
+                      key={h.id}
+                      heroId={h.id}
+                      size={30}
+                      frameRank={qPos >= 0 ? 'ur' : ult ? 'r' : 'n'}
+                      ultBookId={ult}
+                      queueOrder={qPos >= 0 ? qPos + 1 : undefined}
+                    />
+                  );
+                })}
+              </div>
+            )}
           </div>
           <div style={{ display: 'flex', gap: 5 }}>
             <GameButton
@@ -166,10 +196,12 @@ export function SectScreen({ engine, showToast }: { engine: BattleEngine; showTo
           id="trial"
           value={trialStage}
           style={{
-            padding: '5px 8px',
-            borderRadius: 6,
+            minHeight: 36,
+            padding: '5px 10px',
+            borderRadius: 7,
             border: '2px solid #292334',
-            background: '#FFF3D1',
+            background: '#FFF8E3',
+            fontFamily: 'inherit',
             fontWeight: 700
           }}
           onChange={(e) => {
@@ -192,24 +224,38 @@ export function SectScreen({ engine, showToast }: { engine: BattleEngine; showTo
           {results.map((r, i) => {
             const other = results[1 - i];
             const isWinner = r.damage >= other.damage;
+            const p = s.presets[i];
             return (
               <div key={i} className={`compare-col ${isWinner ? 'winner' : ''}`.trim()}>
                 <div className="scard-title" style={{ justifyContent: 'space-between' }}>
-                  <span>편성 {i + 1}</span>
+                  <span>
+                    편성 {i + 1} {isWinner && r.damage > other.damage ? '★' : ''}
+                  </span>
                   <span className={`tag ${r.outcome === '승리' ? 'tag-r' : 'tag-n'}`}>{r.outcome}</span>
                 </div>
-                <div className="num" style={{ fontSize: 13, fontWeight: 700 }}>
+                {p && (
+                  <div className="preset-party-strip">
+                    {heroes.map((h) => (
+                      <HeroPortrait
+                        key={h.id}
+                        heroId={h.id}
+                        size={24}
+                        frameRank={p.queue.includes(h.id) ? 'ur' : 'n'}
+                        ultBookId={getPresetUltForHero(p, h.id)}
+                      />
+                    ))}
+                  </div>
+                )}
+                <div className="num" style={{ fontSize: 13.5, fontWeight: 700 }}>
                   총 피해 {r.damage.toLocaleString()}
                 </div>
                 <ProgressBar value={r.damage} max={maxCompareDmg} tone={isWinner ? 'stage' : 'xp'} height={7} />
                 <div className="scard-sub num">
                   시간 {r.time.toFixed(1)}초 · 생존 {r.alive}명
                 </div>
+                <div className="scard-sub num">첫 타격 {r.firstHit?.toFixed(2) ?? '—'}초</div>
                 <div className="scard-sub num">
-                  첫 타격 {r.firstHit?.toFixed(2) ?? '—'}초
-                </div>
-                <div className="scard-sub num">
-                  합공 침 {r.needle} / 관통 {r.pierce}
+                  합공 {comboTotal(r)}회
                 </div>
               </div>
             );

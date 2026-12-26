@@ -4,7 +4,8 @@ export const ARMOR_BREAK_REDUCTION = balance.combat.armorReduction; // -60% DEF
 export const OFFLINE_CAP_SECONDS = balance.patrolHours * 3600; // 12h cap
 
 export function getTrainingStepCost(currentLevel: number): number {
-  return balance.training.base + currentLevel * balance.training.step;
+  const { base, step, lateStep } = balance.training;
+  return base + currentLevel * step + lateStep * Math.max(0, currentLevel - 3) ** 2;
 }
 
 export function getTrainingTotalCost(fromLevel: number, steps: number): number {

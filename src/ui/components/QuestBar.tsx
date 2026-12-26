@@ -1,44 +1,29 @@
-import stagesData from '../../data/stages.json';
-import { lastStage } from '../../store/progression';
+import { useGameStore } from '../../store/gameStore';
+import { questList } from '../../store/quests';
 import { GameIcon } from './GameIcon';
 import { ProgressBar } from './ProgressBar';
 
-export interface QuestBarProps {
-  maxCleared: number;
-  currentStageId: number;
-  onAction: () => void;
-}
-
-export function QuestBar({ maxCleared, currentStageId, onAction }: QuestBarProps) {
-  const allCleared = maxCleared >= lastStage;
-  const nextStage = allCleared ? stagesData[lastStage - 1] : stagesData[maxCleared];
-  const curStage = stagesData[currentStageId - 1] ?? stagesData[0];
-
-  const firstReward = nextStage.firstReward;
-  const rewardText = allCleared
-    ? '연무장 비교'
-    : firstReward.tickets > 0
-      ? `뽑기권 +${firstReward.tickets}`
-      : `은자 +${firstReward.silver}`;
-
+export function QuestBar({ onAction }: { onAction: () => void }) {
+  const state = useGameStore();
+  const quests = questList(state);
+  const ready = quests.filter((q) => q.done && !q.claimed);
+  const next = quests.find((q) => !q.done);
+  const done = quests.filter((q) => q.done).length;
   return (
     <button type="button" className="gpanel gpanel--scroll quest-scroll" onClick={onAction}>
-      <GameIcon name={allCleared ? 'flag' : 'scroll'} size={22} />
+      <GameIcon name={ready.length ? 'gift' : 'scroll'} size={22} />
       <div className="quest-main">
-        <div className="quest-title">
-          {allCleared ? '1장 완주 · 문파 연무장에서 편성 비교' : `다음 관문 · ${nextStage.code} ${nextStage.name}`}
-        </div>
+        <div className="quest-title">{next ? '성장 과제 · ' + next.title : '청운문 첫걸음 완수!'}</div>
         <div className="quest-meta">
           <div style={{ flex: 1, maxWidth: 112 }}>
-            <ProgressBar value={maxCleared} max={lastStage} tone="stage" height={6} />
+            <ProgressBar value={done} max={quests.length} tone="stage" height={6} />
           </div>
           <span className="quest-reward-pill num">
-            <GameIcon name={firstReward.tickets > 0 && !allCleared ? 'book' : 'coin'} size={12} />
-            {rewardText}
+            {done} / {quests.length} 달성
           </span>
         </div>
       </div>
-      <span className="quest-go num">{curStage.code} ›</span>
+      <span className="quest-go">{ready.length ? '보상 ' + ready.length + '건' : '과제 보기'} ›</span>
     </button>
   );
 }

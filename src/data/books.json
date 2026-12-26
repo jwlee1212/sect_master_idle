@@ -17,7 +17,7 @@
     "cooldown": 4.5,
     "baseMult": 2.1,
     "perStar": 0.25,
-    "comboTag": null
+    "comboTag": "exploit"
   },
   {
     "id": "pagap",
@@ -49,7 +49,7 @@
     "cooldown": 0,
     "baseMult": 0.22,
     "perStar": 0.03,
-    "comboTag": null
+    "comboTag": "exploit"
   },
   {
     "id": "yuun",
@@ -59,7 +59,7 @@
     "cooldown": 0,
     "baseMult": 0.25,
     "perStar": 0.05,
-    "comboTag": null
+    "comboTag": "opener"
   },
   {
     "id": "geumgang",
@@ -69,7 +69,7 @@
     "cooldown": 0,
     "baseMult": 0.1,
     "perStar": 0.02,
-    "comboTag": null
+    "comboTag": "opener"
   },
   {
     "id": "jaha",
@@ -80,5 +80,125 @@
     "baseMult": 0.15,
     "perStar": 0.03,
     "comboTag": null
+  },
+  {
+    "id": "nahan",
+    "name": "나한권",
+    "category": "external",
+    "rank": "N",
+    "cooldown": 3.2,
+    "baseMult": 1.4,
+    "perStar": 0.15,
+    "comboTag": "exploit"
+  },
+  {
+    "id": "doksa",
+    "name": "독사장",
+    "category": "external",
+    "rank": "SR",
+    "cooldown": 4.2,
+    "baseMult": 0.95,
+    "perStar": 0.12,
+    "comboTag": "opener"
+  },
+  {
+    "id": "flash",
+    "name": "번개쾌검",
+    "category": "external",
+    "rank": "SSR",
+    "cooldown": 4.6,
+    "baseMult": 0.45,
+    "perStar": 0.06,
+    "comboTag": null
+  },
+  {
+    "id": "hanbing",
+    "name": "한빙진기",
+    "category": "internal",
+    "rank": "SR",
+    "cooldown": 0,
+    "baseMult": 0.3,
+    "perStar": 0.05,
+    "comboTag": "opener"
+  },
+  {
+    "id": "cheongmyeong",
+    "name": "청명심법",
+    "category": "internal",
+    "rank": "R",
+    "cooldown": 0,
+    "baseMult": 0.15,
+    "perStar": 0.03,
+    "comboTag": null
+  },
+  {
+    "id": "cheonma",
+    "name": "천마신공",
+    "category": "internal",
+    "rank": "UR",
+    "cooldown": 0,
+    "baseMult": 0.5,
+    "perStar": 0.05,
+    "comboTag": null
+  },
+  {
+    "id": "budong",
+    "name": "부동보",
+    "category": "footwork",
+    "rank": "R",
+    "cooldown": 0,
+    "baseMult": 0.12,
+    "perStar": 0.02,
+    "comboTag": null
+  },
+  {
+    "id": "maehwa_step",
+    "name": "매화보",
+    "category": "footwork",
+    "rank": "SR",
+    "cooldown": 0,
+    "baseMult": 0.15,
+    "perStar": 0.02,
+    "comboTag": "opener"
+  },
+  {
+    "id": "heogong",
+    "name": "허공답보",
+    "category": "footwork",
+    "rank": "SSR",
+    "cooldown": 0,
+    "baseMult": 0.5,
+    "perStar": 0.1,
+    "comboTag": null
+  },
+  {
+    "id": "chilsung",
+    "name": "칠성보",
+    "category": "footwork",
+    "rank": "R",
+    "cooldown": 0,
+    "baseMult": 0.12,
+    "perStar": 0.02,
+    "comboTag": null
+  },
+  {
+    "id": "mancheon",
+    "name": "만천화우",
+    "category": "ultimate",
+    "rank": "SSR",
+    "cooldown": 0,
+    "baseMult": 1.6,
+    "perStar": 0.2,
+    "comboTag": "exploit"
+  },
+  {
+    "id": "cheonroe",
+    "name": "천뢰일섬",
+    "category": "ultimate",
+    "rank": "UR",
+    "cooldown": 0,
+    "baseMult": 3.2,
+    "perStar": 0.3,
+    "comboTag": "exploit"
   }
 ]

@@ -1,3 +1,11 @@
+import type { ComboCounts } from './combos';
+export type GrowthEvent = 'transfer' | 'queue' | 'formation' | 'rally' | 'ledger' | 'compared';
+export type GrowthState = Record<GrowthEvent, boolean> & {
+  draws: number;
+  claimed: number[];
+  equippedPeak: number;
+};
+
 export type BookCategory = 'external' | 'internal' | 'footwork' | 'ultimate';
 export type BookRank = 'N' | 'R' | 'SR' | 'SSR' | 'UR';
 export type FormationType = 'front' | 'spread';
@@ -32,7 +40,8 @@ export interface SaveDataV1 {
   formation: FormationType;
   queue: number[];
   books: Record<string, BookState>;
-  codex: { needle: number; pierce: number };
+  codex: ComboCounts;
+  growth: GrowthState;
   patrol: { lastSettledAt: number; silverFrac: number; xpFrac: number };
 }
 

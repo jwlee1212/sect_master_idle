@@ -8,10 +8,11 @@ export interface GameIconProps {
 }
 
 export function GameIcon({ name, size = 20, className = '', alt = '' }: GameIconProps) {
+  const src = name.includes('/') ? `./assets/ui/${name}.png` : `./assets/ui/icons/${name}.png`;
   return (
     <img
       className={`ico ${className}`.trim()}
-      src={`./assets/ui/icons/${name}.png`}
+      src={src}
       alt={alt}
       style={{ '--size': `${size}px` } as CSSProperties}
       draggable={false}

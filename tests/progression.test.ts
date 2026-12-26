@@ -19,7 +19,7 @@ describe('관문과 보상', () => {
     expect(get().markStageCleared(2).firstClear).toBe(false);
     expect(get().resources).toEqual(before);
   });
-  it('최초 보상은 관문마다 한 번, 순찰은 반복 보상만 지급', () => {
+  it('최초 보상은 관문마다 한 번, 같은 시각에 반복 돌파해도 추가 수입 없음', () => {
     const { get, disk } = fresh();
     for (const { id, firstReward } of stages) {
       const before = get().resources;
@@ -28,7 +28,7 @@ describe('관문과 보상', () => {
       expect(get().resources.silver - before.silver).toBe(firstReward.silver);
       expect(get().resources.tickets - before.tickets).toBe(firstReward.tickets);
       expect(get().markStageCleared(id).firstClear).toBe(false);
-      expect(get().resources.silver - before.silver).toBe(firstReward.silver + 25);
+      expect(get().resources.silver - before.silver).toBe(firstReward.silver);
       expect(get().resources.tickets - before.tickets).toBe(firstReward.tickets);
     }
     const saved = createGameStore(disk, () => baseTime).getState;
@@ -63,7 +63,7 @@ describe('성장·뽑기', () => {
   });
   it('돌파 전후 MAX 제한', () => {
     const { get } = fresh();
-    get().addSilver(10000);
+    get().addSilver(20000);
     get().setTrainMult(99);
     expect(get().breakthroughRealm()).toBe(false);
     expect(get().upgradeTrain('hp').steps).toBe(10);
@@ -81,22 +81,25 @@ describe('성장·뽑기', () => {
     expect(get().doGacha().ok).toBe(false);
     expect(get().resources).toEqual(before);
   });
-  it('미보유 3종 우선 획득 후 중복은 수련치 30', () => {
+  it('첫 3회 신규 확정, 전종 보유 후 중복은 수련치 30', () => {
     const { store, get } = fresh();
-    store.setState({ resources: { ...get().resources, tickets: 4 } });
+    store.setState({ resources: { ...get().resources, tickets: 28 } });
     const ids = new Set(Array.from({ length: 3 }, () => get().doGacha().bookId));
     expect(ids.size).toBe(3);
+    for (let i = 3; i < 27; i++) get().doGacha();
+    expect(Object.values(get().books).every(b => b.owned)).toBe(true);
+    const xp = get().resources.xp;
     expect(get().doGacha().isNew).toBe(false);
-    expect(get().resources.xp).toBe(30);
+    expect(get().resources.xp).toBe(xp + 30);
   });
   it('미보유 비급 및 수련치 부족 시 강화 불가', () => {
     const { get } = fresh();
     expect(get().upgradeBook('jaha')).toBe(false);
     expect(get().upgradeBook('pagap')).toBe(false);
   });
-  it('숙련 비용은 현재 별 수에 비례하며 최대 5성', () => {
+  it('R등급 5성까지 수련치 3천 소모', () => {
     const { store, get } = fresh();
-    store.setState({ resources: { ...get().resources, xp: 500 } });
+    store.setState({ resources: { ...get().resources, xp: 3200 } });
     for (let i = 0; i < 4; i++) expect(get().upgradeBook('pagap')).toBe(true);
     expect(get().upgradeBook('pagap')).toBe(false);
     expect(get().resources.xp).toBe(200);
@@ -144,7 +147,7 @@ describe('전수와 편성', () => {
     get().toggleQueue(3);
     get().savePreset(1);
     const id = get().doGacha().bookId!;
-    store.setState({ resources: { ...get().resources, xp: 50 } });
+    store.setState({ resources: { ...get().resources, xp: 180 } });
     get().upgradeBook('pagap');
     const s = createGameStore(disk).getState;
     for (const i of [0, 1, 0, 1]) {

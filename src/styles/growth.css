@@ -1,0 +1,62 @@
+.ledger-tabs, .shelf-filter {
+  display: flex;
+  padding: 3px;
+  border-radius: 9px;
+  border: 2px solid var(--ink);
+  background: linear-gradient(180deg, #4a2e23 0%, #5c3b2c 100%);
+  box-shadow: inset 0 1.5px 2px rgba(0, 0, 0, 0.45), 0 1.5px 0 rgba(255, 255, 255, 0.5);
+  gap: 3px;
+}
+.ledger-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.ledger-tabs button, .shelf-filter button {
+  flex: 1;
+  min-height: 36px;
+  padding: 3px;
+  color: var(--hanji-light);
+  font: 700 13px var(--font-title);
+  border-radius: 5px;
+}
+.ledger-tabs button[aria-pressed=true], .shelf-filter button[aria-pressed=true] {
+  color: var(--ink);
+  background: linear-gradient(180deg, #fff3bd 0%, #f7be4d 100%);
+  border: 1.5px solid var(--ink);
+  box-shadow: inset 0 1.5px 0 #ffffff, 0 1.5px 0 var(--ink);
+}
+.growth-row.ready { border-color: var(--ink); background: linear-gradient(180deg, #fff7d6 0%, #ffe69e 100%); box-shadow: 0 2.5px 0 var(--ink); }
+.growth-seal {
+  background: #22544c;
+  border: 1.5px solid var(--ink);
+  box-shadow: 0 1.5px 0 var(--ink);
+  border-radius: 6px;
+  color: #fff6dc;
+  min-width: 28px;
+  text-align: center;
+  padding: 4px 5px;
+  font: 700 12px var(--font-title);
+}
+.ready .growth-seal { background: var(--vermilion); }
+.growth-prize, .combo-books { display:flex; align-items:center; gap:4px; flex-wrap:wrap; }
+.combo-books { font-size:11px; }
+.combo-books button {
+  background:#e3edda;
+  color:#16473d;
+  padding:6px 8px;
+  font-weight:700;
+  border:1px solid #729380;
+  border-radius:6px;
+}
+.growth-row .scard-title { font-size:13px; }
+.shelf-filter button { font-size:12px; }
+.book-grid .book-card { min-width:0; }
+.book-grid .book-card .scard-title { white-space:normal; overflow-wrap:anywhere; }
+@media(max-width:360px) {
+  .growth-row.scard { padding:7px; gap:5px; }
+  .growth-row .scard-title { font-size:12px; }
+  .growth-row .growth-prize { font-size:10px; gap:2px; }
+  .book-grid .book-card { gap:4px; padding:6px 4px; }
+  .book-grid .book-card .frame { --slot:36px !important; }
+}

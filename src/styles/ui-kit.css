@@ -1,6 +1,6 @@
 /* =========================================================
- * 《장문인 키우기》 UI Kit v2 — Tactile Pixel Primitives
- * Preserves 9-slice crispness + upgrades physical 3D craft
+ * 《장문인 키우기》 UI Kit v2.5 — Commercial Studio Tactile Primitives
+ * Preserves 9-slice crispness + CookieRun-grade physical 3D craft
  * ========================================================= */
 * {
   box-sizing: border-box;
@@ -15,7 +15,7 @@ body,
   padding: 0;
   width: 100%;
   height: 100%;
-  background: radial-gradient(circle at 50% 20%, #1c4c47 0%, #0d2220 100%);
+  background: radial-gradient(circle at 50% 18%, #1e524c 0%, #0b1e1c 100%);
   color: var(--hanji-light);
   font-family: var(--font-ui);
   overflow: hidden;
@@ -79,33 +79,40 @@ body,
 .gpanel--hanji {
   background: linear-gradient(180deg, var(--hanji-light) 0%, var(--hanji) 100%);
   color: var(--ink);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.72), inset 0 -2px 0 #d5bc86, var(--shadow-card);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.78), inset 0 -2px 0 #d5bc86, var(--shadow-card);
 }
 .gpanel--wood {
   background: linear-gradient(180deg, var(--wood-light) 0%, var(--wood) 48%, var(--wood-dark) 100%);
   color: var(--hanji-light);
-  box-shadow: inset 0 2px 0 rgba(255, 232, 150, 0.35), inset 0 -2px 0 #3c241d, var(--shadow-card);
+  box-shadow: inset 0 2px 0 rgba(255, 232, 150, 0.38), inset 0 -2px 0 #3c241d, var(--shadow-card);
 }
 .gpanel--jade {
   background: linear-gradient(180deg, #1f544d 0%, var(--teal-dark) 100%);
   color: var(--hanji-light);
-  box-shadow: inset 0 2px 0 rgba(84, 185, 154, 0.3), inset 0 -2px 0 var(--teal-deep), var(--shadow-card);
+  box-shadow: inset 0 2px 0 rgba(84, 185, 154, 0.32), inset 0 -2px 0 var(--teal-deep), var(--shadow-card);
 }
 .gpanel--scroll {
-  background: linear-gradient(180deg, var(--hanji-light) 0%, var(--hanji) 100%);
+  background: linear-gradient(180deg, #fff8e3 0%, var(--hanji) 100%);
   color: var(--ink);
-  border-inline: 5px solid var(--wood-dark);
-  box-shadow: inset 0 2px 0 #fff9e6, inset 0 -2px 0 #d2b67b, 0 2px 0 var(--ink);
+  border-inline: 6px solid var(--wood-dark);
+  box-shadow:
+    inset 2px 0 0 var(--gold),
+    inset -2px 0 0 var(--gold),
+    inset 0 2px 0 #ffffff,
+    inset 0 -2px 0 #cfb374,
+    0 2.5px 0 var(--ink);
 }
 
 /* =========================================================
- * Tactile 3D Game Buttons (7 Distinct Variants)
+ * Tactile 3D Studio Game Buttons (7 Distinct Variants)
+ * Visual height & physical 44x44px hit-slop decoupled cleanly
  * ========================================================= */
 .gbtn {
-  --bg-top: #379d86;
+  --bg-top: #3da88f;
   --bg-mid: var(--jade);
   --bg-bot: var(--jade-shadow);
-  --hi: rgba(255, 255, 255, 0.36);
+  --hi: rgba(255, 255, 255, 0.42);
+  --lip: rgba(14, 34, 30, 0.34);
   --txt: #ffffff;
 
   position: relative;
@@ -113,33 +120,50 @@ body,
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-height: var(--btn-h-md);
-  padding: 0 12px 3px;
+  min-height: 44px;
+  padding: 0 13px 3px;
   border: 2px solid var(--ink);
-  border-radius: var(--radius-sm);
-  background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 56%, var(--bg-bot) 100%);
+  border-radius: 8px;
+  background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 54%, var(--bg-bot) 100%);
   color: var(--txt);
   font-family: var(--font-title);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 400;
   line-height: 1.1;
   white-space: nowrap;
-  box-shadow: inset 0 2px 0 var(--hi), inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 3px 0 var(--ink);
-  transition: transform var(--dur-release) cubic-bezier(0.22, 1, 0.36, 1),
+  box-shadow:
+    inset 0 2px 0 var(--hi),
+    inset 0 -3px 0 var(--lip),
+    0 3px 0 var(--ink);
+  transition:
+    transform var(--dur-release) cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow var(--dur-release) cubic-bezier(0.22, 1, 0.36, 1),
     filter var(--dur-press) ease;
 }
 
+/* Invisible 44x44px minimum touch area expansion for compact buttons */
+.gbtn::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+}
+
 .gbtn--sm {
-  min-height: var(--btn-h-sm);
-  padding: 0 9px 2px;
+  min-height: 36px;
+  padding: 0 10px 2px;
   font-size: 12.5px;
+  border-radius: 7px;
 }
 
 .gbtn--lg {
-  min-height: var(--btn-h-lg);
-  padding: 0 16px 3px;
-  font-size: 16px;
+  min-height: 50px;
+  padding: 0 18px 4px;
+  font-size: 16.5px;
+  border-radius: 10px;
 }
 
 .gbtn--block {
@@ -147,65 +171,70 @@ body,
 }
 
 .gbtn:active:not(:disabled) {
-  transform: translateY(2.5px);
-  box-shadow: inset 0 1px 0 var(--hi), inset 0 -1px 0 rgba(0, 0, 0, 0.25), 0 0.5px 0 var(--ink);
+  transform: translateY(2.5px) scale(0.985);
+  box-shadow:
+    inset 0 1px 0 var(--hi),
+    inset 0 -1px 0 var(--lip),
+    0 0.5px 0 var(--ink);
   transition-duration: var(--dur-press);
 }
 
-/* Variant 1: Gold — Training, Upgrade, Primary Reward */
+/* Variant 1: Gold — Training, Upgrade, Primary Reward CTA */
 .gbtn--gold {
-  --bg-top: var(--gold-hi);
-  --bg-mid: var(--gold);
-  --bg-bot: var(--gold-shadow);
-  --hi: rgba(255, 255, 255, 0.65);
+  --bg-top: #fff0a8;
+  --bg-mid: #ffc547;
+  --bg-bot: #cc8023;
+  --hi: rgba(255, 255, 255, 0.82);
+  --lip: rgba(130, 68, 8, 0.32);
   --txt: var(--ink);
 }
 
 /* Variant 2: Jade — Confirm, Apply, Standard Action */
 .gbtn--jade {
-  --bg-top: var(--jade-light);
+  --bg-top: #5bc4a4;
   --bg-mid: var(--jade);
   --bg-bot: var(--jade-shadow);
-  --hi: rgba(255, 255, 255, 0.4);
+  --hi: rgba(255, 255, 255, 0.44);
   --txt: #ffffff;
   text-shadow: 0 1.5px 0 var(--ink);
 }
 
-/* Variant 3: Vermilion — Boss Challenge, Primary Combat CTA */
+/* Variant 3: Vermilion — Boss Challenge, Breakthrough, Retry */
 .gbtn--vermilion {
-  --bg-top: var(--vermilion-hi);
+  --bg-top: #ff8677;
   --bg-mid: var(--vermilion);
   --bg-bot: var(--vermilion-dark);
-  --hi: rgba(255, 255, 255, 0.42);
+  --hi: rgba(255, 255, 255, 0.46);
   --txt: #ffffff;
   text-shadow: 0 1.5px 0 var(--ink);
 }
 
-/* Variant 4: Paper — Secondary Choice, Toggle */
+/* Variant 4: Paper — Secondary Choice, Speed/Mode Toggle */
 .gbtn--paper {
-  --bg-top: var(--hanji-light);
+  --bg-top: #fff9e4;
   --bg-mid: var(--hanji);
-  --bg-bot: #d4bc84;
-  --hi: rgba(255, 255, 255, 0.85);
+  --bg-bot: #cfb47a;
+  --hi: rgba(255, 255, 255, 0.9);
+  --lip: rgba(112, 86, 40, 0.25);
   --txt: var(--ink);
 }
 
 /* Variant 5: Wooden — Menu & Quick Rail Entry */
 .gbtn--wooden {
-  --bg-top: var(--wood-light);
+  --bg-top: #d4965b;
   --bg-mid: var(--wood);
   --bg-bot: var(--wood-dark);
-  --hi: rgba(255, 232, 150, 0.38);
+  --hi: rgba(255, 235, 168, 0.42);
   --txt: var(--hanji-light);
   text-shadow: 0 1.5px 0 var(--ink);
 }
 
 /* Variant 6: Special — Scripture Gacha & Signature Events */
 .gbtn--special {
-  --bg-top: #c793ff;
-  --bg-mid: var(--rare-purple);
-  --bg-bot: var(--rare-purple-dark);
-  --hi: rgba(255, 255, 255, 0.48);
+  --bg-top: #d19eff;
+  --bg-mid: #9f63e6;
+  --bg-bot: #65359e;
+  --hi: rgba(255, 255, 255, 0.52);
   --txt: #ffffff;
   text-shadow: 0 1.5px 0 var(--ink);
   border-color: var(--ink);
@@ -214,76 +243,67 @@ body,
 /* Selected & Recommended states */
 .gbtn[aria-pressed='true'],
 .gbtn--selected {
-  box-shadow: inset 0 2px 0 var(--gold-hi), inset 0 -2px 0 rgba(0, 0, 0, 0.25), 0 0 0 2px var(--gold), 0 3px 0 var(--ink);
+  box-shadow:
+    inset 0 2px 0 var(--gold-hi),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.25),
+    0 0 0 2px var(--gold),
+    0 3px 0 var(--ink);
 }
 
-.gbtn--recommended {
-  box-shadow: inset 0 2px 0 var(--hi), inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 0 0 2px var(--gold-hi), 0 3px 0 var(--ink);
+.gbtn--recommended:not(:disabled) {
+  box-shadow:
+    inset 0 2px 0 var(--hi),
+    inset 0 -3px 0 var(--lip),
+    0 0 0 2px var(--gold-hi),
+    0 3px 0 var(--ink);
 }
 
 .gbtn:disabled {
-  --bg-top: #9a9f9c;
+  --bg-top: #9ba19e;
   --bg-mid: #7d8582;
-  --bg-bot: #606765;
-  --hi: rgba(255, 255, 255, 0.2);
-  --txt: #d8ddd9;
+  --bg-bot: #5f6664;
+  --hi: rgba(255, 255, 255, 0.22);
+  --lip: rgba(0, 0, 0, 0.2);
+  --txt: #dce1de;
   text-shadow: none;
   cursor: default;
   box-shadow: inset 0 1px 0 var(--hi), 0 2px 0 var(--ink);
-  opacity: 0.86;
+  opacity: 0.85;
 }
 
-/* Legacy .btn fallback mapped cleanly onto new tactile language */
+/* Legacy .btn fallback */
 .ui .btn {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-height: 36px;
+  min-height: 38px;
   padding: 0 10px 2px;
   border: 2px solid var(--ink);
-  border-radius: var(--radius-sm);
+  border-radius: 7px;
   background: linear-gradient(180deg, var(--jade-light) 0%, var(--jade) 56%, var(--jade-shadow) 100%);
   color: #fff;
   font-family: var(--font-title);
   font-size: 13px;
   white-space: nowrap;
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.24), 0 2.5px 0 var(--ink);
-  transition: transform var(--dur-release) ease, box-shadow var(--dur-release) ease;
-}
-.ui .btn.gold {
-  background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold) 56%, var(--gold-shadow) 100%);
-  color: var(--ink);
-}
-.ui .btn.paper {
-  background: linear-gradient(180deg, var(--hanji-light) 0%, var(--hanji) 56%, #d4bc84 100%);
-  color: var(--ink);
-}
-.ui .btn:active:enabled {
-  transform: translateY(2px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0.5px 0 var(--ink);
-}
-.ui .btn:disabled {
-  background: linear-gradient(180deg, #8e9693 0%, #717875 100%);
-  color: #cfd5d2;
-  cursor: default;
 }
 
-/* Notification Red-Seal Badge */
+/* Notification Red-Seal Badge (Anchored tightly on icon/button corner) */
 .nbadge {
   position: absolute;
   top: -6px;
   right: -6px;
-  min-width: 17px;
-  height: 17px;
+  min-width: 18px;
+  height: 18px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--vermilion);
+  background: linear-gradient(180deg, #ff7466 0%, var(--vermilion) 65%, var(--vermilion-dark) 100%);
   border: 2px solid var(--ink);
   color: #fff;
   font-family: var(--font-num);
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -292,13 +312,27 @@ body,
   pointer-events: none;
   box-shadow: 0 1.5px 0 var(--ink);
   animation: badgeBob 1.8s ease-in-out infinite;
-  z-index: 6;
+  z-index: 8;
 }
 .nbadge--dot {
-  min-width: 12px;
-  width: 12px;
-  height: 12px;
+  min-width: 13px;
+  width: 13px;
+  height: 13px;
   padding: 0;
+  top: -4px;
+  right: -4px;
+}
+
+/* Portrait Box (separates overflow badges from clipped 9-slice frame) */
+.portrait-box {
+  position: relative;
+  display: inline-block;
+  aspect-ratio: 1;
+  flex: none;
+}
+.portrait-box > .frame {
+  width: 100%;
+  height: 100%;
 }
 
 /* Rarity Frames (9-Slice Pixel Borders) */
@@ -316,13 +350,13 @@ body,
   background: var(--tone, #e4ded0) content-box;
   position: relative;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: 5px;
 }
 .ui .frame.r { --skin: url('/assets/ui/frames/r.png'); }
 .ui .frame.sr { --skin: url('/assets/ui/frames/sr.png'); }
 .ui .frame.ssr { --skin: url('/assets/ui/frames/ssr.png'); }
 .ui .frame.ur { --skin: url('/assets/ui/frames/ur.png'); }
-.ui .frame .ico { --size: 74%; }
+.ui .frame .ico { --size: 76%; }
 .ui .face {
   width: 100%;
   height: 100%;
@@ -336,15 +370,16 @@ body,
   position: relative;
   width: 100%;
   height: var(--bar-h, 8px);
-  background: var(--ink);
+  background: #17141f;
   border: 1.5px solid var(--ink);
-  border-radius: 3px;
+  border-radius: 999px;
   overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55);
 }
 .pbar__fill {
   height: 100%;
   transition: width 160ms ease-out;
-  border-radius: 1.5px;
+  border-radius: 999px;
   position: relative;
 }
 .pbar__fill::after {
@@ -353,17 +388,17 @@ body,
   top: 0;
   left: 0;
   right: 0;
-  height: 38%;
-  background: rgba(255, 255, 255, 0.32);
+  height: 42%;
+  background: rgba(255, 255, 255, 0.34);
 }
 .pbar--hp .pbar__fill { background: linear-gradient(90deg, var(--hp-dark), var(--hp-green)); }
 .pbar--mp .pbar__fill { background: linear-gradient(90deg, var(--mp-dark), var(--mp-blue)); }
-.pbar--stage .pbar__fill { background: linear-gradient(90deg, var(--gold-shadow), var(--gold)); }
-.pbar--xp .pbar__fill { background: linear-gradient(90deg, var(--jade), var(--jade-light)); }
+.pbar--stage .pbar__fill { background: linear-gradient(90deg, #d9821e, var(--gold), var(--gold-hi)); }
+.pbar--xp .pbar__fill { background: linear-gradient(90deg, var(--jade), #67dbB8); }
 .pbar--boss .pbar__fill { background: linear-gradient(90deg, var(--vermilion-dark), var(--vermilion), var(--vermilion-hi)); }
-.pbar--debt .pbar__fill { background: linear-gradient(90deg, #b86a24, var(--gold)); }
+.pbar--debt .pbar__fill { background: linear-gradient(90deg, #c26e22, var(--gold), var(--gold-hi)); }
 
-/* Tags & Badges */
+/* Tags & Rarity Pills */
 .tag {
   display: inline-flex;
   align-items: center;
@@ -375,16 +410,17 @@ body,
   color: #fff;
   background: var(--jade);
   line-height: 1.3;
+  white-space: nowrap;
 }
 .tag-n { background: #6b7278; }
-.tag-r { background: #2f855a; }
+.tag-r { background: #26789c; }
 .tag-sr { background: #7b48c4; }
 .tag-ssr { background: #c9851a; }
 .tag-ur { background: #c83e32; }
 .tag-combo { background: var(--vermilion); }
 .tag-gold { background: var(--gold); color: var(--ink); }
 
-/* App Viewport Shell (9:16 Centered Mobile Frame) */
+/* App Viewport Shell (9:16 Centered Commercial Mobile Frame) */
 .shell {
   position: relative;
   width: min(100vw, 430px);
@@ -393,23 +429,26 @@ body,
   display: flex;
   flex-direction: column;
   background: var(--teal-dark);
-  box-shadow: 0 0 0 3px var(--ink), 0 22px 60px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 0 0 3px var(--ink), 0 24px 64px rgba(0, 0, 0, 0.72);
   overflow: hidden;
 }
 
-/* Resource Chip */
+/* CookieRun-Style Inset Capsule Currency Chip */
 .res-chip {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  background: rgba(15, 43, 40, 0.92);
-  border: 1.5px solid var(--ink);
-  box-shadow: inset 0 1px 0 rgba(255, 243, 209, 0.16), 0 1.5px 0 rgba(0, 0, 0, 0.35);
-  border-radius: 6px;
-  padding: 2px 7px 2px 4px;
-  min-height: 26px;
+  gap: 5px;
+  background: linear-gradient(180deg, #0b1f1d 0%, #13322f 100%);
+  border: 2px solid var(--ink);
+  box-shadow:
+    inset 0 1.5px 2px rgba(0, 0, 0, 0.55),
+    0 1px 0 rgba(255, 232, 150, 0.22);
+  border-radius: 999px;
+  padding: 2px 9px 2px 5px;
+  min-height: 28px;
   color: var(--hanji-light);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -419,20 +458,31 @@ body,
   color: var(--gold-hi);
 }
 .res-chip--ticket {
-  background: linear-gradient(180deg, #4b2b73 0%, #311a4f 100%);
+  background: linear-gradient(180deg, #573187 0%, #371d59 100%);
   border-color: var(--gold);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 2px 0 var(--ink);
   cursor: pointer;
+}
+.res-chip--ticket::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: max(100%, 44px);
+  height: 44px;
 }
 
 /* Toast & Save Warning */
 .toast {
   position: absolute;
-  top: calc(148px + var(--safe-top));
+  top: calc(168px + var(--safe-top));
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(21, 46, 48, 0.96);
-  border: 2px solid var(--gold);
-  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, #1b4340f8 0%, #112a28f8 100%);
+  border: 2px solid var(--ink);
+  box-shadow: 0 0 0 1.5px var(--gold), var(--shadow-float);
+  border-radius: 8px;
   padding: 6px 14px;
   font-size: 12px;
   font-weight: 700;
@@ -441,7 +491,6 @@ body,
   max-width: 90%;
   text-align: center;
   word-break: keep-all;
-  box-shadow: var(--shadow-float);
   z-index: var(--z-toast);
   pointer-events: none;
   animation: modalPop 180ms ease-out;
@@ -476,7 +525,7 @@ body,
   position: absolute;
   inset: 0;
   z-index: var(--z-modal);
-  background: rgba(12, 20, 22, 0.72);
+  background: rgba(10, 18, 20, 0.78);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -484,7 +533,12 @@ body,
 }
 .gmodal-card {
   width: 100%;
-  max-width: 340px;
-  padding: 16px;
+  max-width: 344px;
+  padding: 18px 16px;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.85),
+    0 0 0 2px var(--gold),
+    0 14px 36px rgba(0, 0, 0, 0.65);
   animation: modalPop var(--dur-modal) cubic-bezier(0.22, 1, 0.36, 1);
 }

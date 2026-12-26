@@ -3,7 +3,7 @@ import { BattleEngine } from '../src/engine/battleEngine';
 import { createGameStore } from '../src/store/gameStore';
 import { fresh, baseTime } from './helpers';
 
-it('신규 계정 1-1부터 처치·돌파 보상만으로 수련 후 1장 완주 및 재접속', () => {
+it('신규 계정 1-1부터 최초 돌파 보상만으로 수련 후 1장 완주 및 재접속', () => {
   const { get, disk } = fresh();
   get().toggleRepeat();
   const engine = new BattleEngine({
